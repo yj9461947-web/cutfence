@@ -1,0 +1,114 @@
+name: Test CutFence
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Install media tools
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+      - run: npm test
+      - name: Exercise the repository action
+        id: example
+        uses: ./
+        with:
+          original: examples/baseline.webm
+          revision: examples/revision.webm
+          rules: examples/rules.json
+          fail_on_review: 'false'
+      - name: Verify the synthetic regression
+        env:
+          STATUS: ${{ steps.example.outputs.status }}
+          INTERVALS: ${{ steps.example.outputs.intervals }}
+        run: |
+          test "$STATUS" = review
+          test "$INTERVALS" = 2
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run test:types
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Install audio fixture tools
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+      - run: npm run test:browser
+      - name: Check npm package contents
+        run: npm pack --dry-run
+  portable:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test tests/core.test.cjs tests/advanced.test.cjs
+      - run: npm run bundle
+  package:
+    needs: [engine, browser, portable]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build reviewable artifacts
+        run: |
+          npm run bundle
+          version=$(node -p 'require("./package.json").version')
+          git archive --format=zip --prefix=cutfence/ -o "dist/cutfence-v$version.zip" HEAD
+          cd dist
+          mv CutFence.html "CutFence-v$version.html"
+          sha256sum *.html *.zip > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: cutfence-release
+          path: dist/
+          if-no-files-found: error

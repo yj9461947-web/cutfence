@@ -1,0 +1,43 @@
+{
+  "name": "cutfence",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Review visual changes outside time-bound edit regions in two synchronized video renders.",
+  "license": "MIT",
+  "main": "src/index.cjs",
+  "bin": {
+    "cutfence": "bin/cutfence.cjs"
+  },
+  "scripts": {
+    "test": "node --test tests/core.test.cjs tests/advanced.test.cjs tests/cli.test.cjs tests/media.test.cjs tests/action.test.cjs tests/portrait.test.cjs",
+    "demo": "node bin/demo.cjs",
+    "bundle": "node bin/standalone.cjs",
+    "test:browser": "node tests/browser.cjs && node bin/standalone.cjs && node tests/browser.cjs dist/CutFence.html",
+    "fixtures": "node tests/fixtures.cjs",
+    "test:types": "tsc --noEmit --strict --target ES2022 --module Node16 tests/api.ts",
+    "verify": "npm test && npm run test:types && npm run test:browser"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "typescript": "5.9.3"
+  },
+  "types": "src/index.d.ts",
+  "files": [
+    "src/",
+    "bin/",
+    "examples/",
+    "index.html",
+    "docs/",
+    "README.zh-CN.md",
+    "action.yml",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "tests/",
+    ".github/workflows/test.yml"
+  ]
+}

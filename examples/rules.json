@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "sampleHz": 4,
+  "maxEdge": 384,
+  "delta": 36,
+  "minPercent": 0.02,
+  "minCluster": 1,
+  "offsetMs": 0,
+  "audio": false,
+  "regions": [
+    {
+      "x": 0.056,
+      "y": 0.688,
+      "w": 0.242,
+      "h": 0.175,
+      "start": 1,
+      "end": 8,
+      "requiredPixels": 8
+    }
+  ]
+}

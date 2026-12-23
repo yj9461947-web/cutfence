@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; media-src blob:; img-src data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>CutFence · 视频改动检查</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="src/app.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="brand">
+          <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true">
+            <path
+              d="M5 3h14L9 29H3L13 9H5zm17 0h8L20 23h9v6H12z"
+              fill="currentColor"
+              fill-rule="evenodd"
+            /></svg
+          >CutFence
+        </div>
+        <span class="tag" data-t="title"></span><span class="build">0.2.0</span>
+        <div class="spacer"></div>
+        <span class="privacy" data-icon="lock" data-t="private"></span>
+        <button id="lang" class="ghost">EN</button>
+        <button id="export" data-icon="download" data-t="export"></button>
+        <button id="open" class="accent" data-icon="folder" data-t="open"></button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="summary row">
+        <div class="row compact"><span id="mode"></span><span id="brief"></span></div>
+        <button class="ghost" data-t="demo" id="demo" data-icon="reset"></button>
+      </div>
+      <section class="panel stage">
+        <div class="screens" id="screens">
+          <div>
+            <div class="filebar row">
+              <b>A</b><strong data-t="before"></strong><span id="nameA"></span>
+              <small id="sizeA"></small>
+            </div>
+            <div class="well">
+              <div class="surface" id="surfaceA"><canvas id="viewA"></canvas></div>
+            </div>
+          </div>
+          <div>
+            <div class="filebar row">
+              <b>B</b><strong data-t="after"></strong><span id="nameB"></span>
+              <small id="sizeB"></small>
+            </div>
+            <div class="well">
+              <div class="surface" id="surfaceB">
+                <canvas id="viewB"></canvas><canvas id="heatmap" hidden></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="wipeViewer" hidden>
+          <div id="wipeInner">
+            <canvas id="mix"></canvas><span>A</span><span>B</span><i id="divider"></i>
+            <input type="range" id="mixRange" min="0" max="100" value="55" data-label="divider" />
+          </div>
+        </div>
+        <div class="controls row">
+          <div class="transport row">
+            <button class="icon ghost" id="prev" data-icon="prev" data-label="previous"></button>
+            <button class="icon" id="play" data-icon="play" data-label="play"></button>
+            <button class="icon ghost" id="next" data-icon="next" data-label="next"></button>
+            <span class="mono" id="time"></span>
+          </div>
+          <div class="spacer"></div>
+          <button class="ghost" id="wipe" data-icon="wipe" data-t="wipe" aria-pressed="false"></button>
+          <button
+            class="ghost"
+            id="heat"
+            data-icon="layers"
+            data-t="heat"
+            aria-pressed="false"
+          ></button>
+          <button id="draw" data-icon="box" data-t="draw" aria-pressed="false"></button>
+        </div>
+        <div class="track">
+          <canvas id="bars"></canvas>
+          <i id="needle"></i>
+          <input id="seek" type="range" min="0" max="100" step="0.001" value="0" data-label="seek" />
+        </div>
+        <div id="ruler"></div>
+        <div class="progress" id="progress" hidden><i></i></div>
+      </section>
+      <div id="alert" role="status" hidden></div>
+      <div class="cards">
+        <section class="panel results">
+          <div class="row headline">
+            <h2 data-t="result"></h2>
+            <strong id="count" aria-live="polite"></strong>
+            <div class="spacer"></div>
+            <button class="small" id="copy" data-icon="copy" data-t="copy"></button>
+          </div>
+          <p id="stats"></p>
+          <div id="audioInfo"></div>
+          <div id="issues"></div>
+          <button class="ghost small" id="more" data-t="more" hidden></button>
+        </section>
+        <section class="panel setup">
+          <div class="row headline">
+            <h2 data-t="rules"></h2>
+            <div class="spacer"></div>
+            <button class="ghost small" data-t="loadRules" id="import" data-icon="upload"></button>
+            <input type="file" id="json" accept=".json" hidden />
+            <button class="small" id="settings" data-t="settings" data-icon="sliders"></button>
+          </div>
+          <p id="ruleInfo"></p>
+          <div id="regions"></div>
+          <div class="quick">
+            <label for="preset" data-t="preset"></label>
+            <select id="preset">
+              <option data-t="custom" value=""></option>
+              <option data-t="fast" value="fast"></option>
+              <option data-t="text" value="text"></option>
+              <option data-t="noisy" value="noisy"></option>
+            </select>
+            <button class="ghost small" id="undo" data-icon="reset" data-t="undo"></button>
+          </div>
+          <div class="row bottom">
+            <button class="ghost" id="subs" data-icon="sub" data-t="sub"></button>
+            <div class="spacer"></div>
+            <button class="accent" id="scan" data-icon="scan" data-t="run"></button>
+          </div>
+        </section>
+      </div>
+      <footer class="row">
+        <span class="key"></span><span data-t="allowed"></span><span class="key red"></span
+        ><span data-t="outside"></span>
+        <div class="spacer"></div>
+        <span data-t="caveat"></span>
+      </footer>
+    </main>
+    <dialog id="picker">
+      <div class="row">
+        <h2 data-t="load"></h2>
+        <div class="spacer"></div>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <p data-t="hint"></p>
+      <div id="dropzone">
+        <button class="slot" id="slotA"><strong data-t="slotA"></strong><span></span></button>
+        <button class="slot" id="slotB"><strong data-t="slotB"></strong><span></span></button>
+      </div>
+      <input id="fileA" type="file" accept="video/*,.webm,.mp4,.mov" hidden />
+      <input id="fileB" type="file" accept="video/*,.webm,.mp4,.mov" hidden />
+      <div class="row">
+        <span id="loadError" role="alert"></span>
+        <div class="spacer"></div>
+        <button id="flip" class="ghost" data-icon="swap" data-t="swap"></button>
+        <button id="load" class="accent" data-t="confirm"></button>
+      </div>
+    </dialog>
+    <dialog id="options">
+      <div class="row">
+        <h2 data-t="settings"></h2>
+        <div class="spacer"></div>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <form id="config">
+        <label
+          ><span data-t="hz"></span
+          ><input type="number" min="1" max="60" step="1" name="sampleHz" required
+        /></label>
+        <label
+          ><span data-t="edge"></span
+          ><input type="number" min="64" max="1280" step="1" name="maxEdge" required
+        /></label>
+        <label
+          ><span data-t="delta"></span
+          ><input type="number" min="1" max="255" step="1" name="delta" required
+        /></label>
+        <label
+          ><span data-t="min"></span
+          ><input type="number" min="0.001" max="100" step="any" name="minPercent" required
+        /></label>
+        <label
+          ><span data-t="cluster"></span
+          ><input type="number" min="1" max="1638400" step="1" name="minCluster" required
+        /></label>
+        <label
+          ><span data-t="offsetSetting"></span
+          ><input type="number" step="1" min="-86400000" max="86400000" name="offsetMs" required
+        /></label>
+        <label><span data-t="compareSound"></span><input type="checkbox" name="audio" /></label>
+        <p data-t="explain"></p>
+        <p id="settingsError" class="error" role="alert"></p>
+        <div class="row">
+          <button class="ghost" type="button" id="defaults" data-t="defaults"></button>
+          <div class="spacer"></div>
+          <button class="accent" type="submit" data-t="apply"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="downloads">
+      <div class="row">
+        <h2 data-t="export"></h2>
+        <div class="spacer"></div>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <p data-t="privacy"></p>
+      <button id="webReport" class="accent" data-t="webReport" data-icon="download"></button>
+      <button id="png" data-t="png" data-icon="download"></button>
+      <button id="md" data-t="markdown" data-icon="download"></button>
+      <button id="report" data-t="report" data-icon="download"></button>
+      <button id="saveRules" data-t="saveRules" data-icon="download"></button>
+    </dialog>
+    <dialog id="manual">
+      <div class="row">
+        <h2 data-t="manually"></h2>
+        <div class="spacer"></div>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <textarea id="prompt" rows="14" readonly></textarea>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <noscript>请启用 JavaScript。 JavaScript is required.</noscript>
+    <script src="src/core.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/report.js"></script>
+    <script src="examples/scene.js"></script>
+    <script src="src/card.js"></script>
+    <script src="src/app.js"></script>
+  </body>
+</html>
