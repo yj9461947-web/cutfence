@@ -1,6 +1,6 @@
 # CutFence · 视频改动检查
 
-**[在线体验](https://cutfence.workspace-565281.chatgpt.site)** · [English](README.md) · [规则说明](docs/rules.md) · [接入自动检查](docs/automation.md) · [验证记录](docs/verification.md) · [版本变化](CHANGELOG.md)
+**[在线体验](https://yj9461947-web.github.io/cutfence/)** · [English](README.md) · [规则说明](docs/rules.md) · [接入自动检查](docs/automation.md) · [验证记录](docs/verification.md) · [版本变化](CHANGELOG.md)
 
 **客户只让把价格改成 38 美元，为什么香水也变蓝了？** 把两个版本放在一起，框出允许修改的地方，CutFence 会列出其他变化，还能提醒你指定位置是不是根本没改。
 
@@ -8,7 +8,7 @@
 
 ## 一分钟试用
 
-下载并解压仓库，保留文件夹结构，双击 **index.html**。也可以直接打开发布的单文件 HTML。浏览器版支持中英文，无需账号、服务器、API Key 或付费模型。运行无需上传视频。
+直接[打开在线演示](https://yj9461947-web.github.io/cutfence/)，或下载并解压仓库，保留文件夹结构，双击 **index.html** 离线使用。浏览器版支持中英文，无需账号、服务器、API Key 或付费模型。运行无需上传视频。
 
 打开后会自动检查一条 8 秒的虚构香水广告。第 1 秒起，左下角的价格从 48 美元改为 38 美元，属于允许修改。默认示例每秒检查 4 次，共 32 个采样点，应发现两段画面变化。
 
@@ -17,7 +17,7 @@
 | 2.00–3.50 秒 | 右侧香水颜色由琥珀色变为蓝色。 |
 | 5.50–6.50 秒 | 左侧的 Soleil 被误写成 Soliel。 |
 
-点第二条结果，打开「差异着色」，再试试「拉杆对比」。软件负责定位像素差异，品名拼错是人对着画面看出来的。
+点第二条结果，打开「差异着色」，再试试「拉杆对比」。软件负责定位像素差异，品名拼错是人对着画面看出来的。可以[查看带对比图和修改意见的英文复核单](https://yj9461947-web.github.io/cutfence/docs/review-example.html)。
 
 ## 检查自己的视频
 

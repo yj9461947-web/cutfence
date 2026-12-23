@@ -2,7 +2,7 @@
 
 **Check that a video edit changed only what you asked for.**
 
-**[Try the live demo](https://cutfence.workspace-565281.chatgpt.site)** · [简体中文](README.zh-CN.md) · [Rule reference](docs/rules.md) · [GitHub Actions](docs/automation.md) · [Reproducible checks](docs/verification.md) · [Changelog](CHANGELOG.md)
+**[Try the live demo](https://yj9461947-web.github.io/cutfence/)** · [简体中文](README.zh-CN.md) · [Rule reference](docs/rules.md) · [GitHub Actions](docs/automation.md) · [Reproducible checks](docs/verification.md) · [Changelog](CHANGELOG.md)
 
 An editor changes a price from $48 to $38. The new render also changes the perfume color and briefly misspells the title. Draw a box around the price, set the time range, and CutFence points you to the other changes.
 
@@ -12,7 +12,7 @@ CutFence runs on your machine. No API key, account, telemetry or model download.
 
 ## Try it in a minute
 
-1. Download and extract the repository. Open **index.html** in a current desktop browser. Keep the folders together. If you have a standalone release HTML file, open it directly.
+1. [Open the live demo](https://yj9461947-web.github.io/cutfence/) in a desktop browser. To run offline, extract the repository and open **index.html** with its folders intact, or open a standalone HTML build.
 2. The demo scans on load. Select the second interval, then turn on **Heatmap**. The title reads *Soliel* in the revision.
 3. Try **Wipe** to compare the same spot. Set a finding to **Fix** or **Keep**, add a note, then choose **Export → Illustrated review** for a shareable offline page.
 
@@ -24,7 +24,7 @@ The original animated example contains two deliberate regressions. No customer f
 | 2.00–3.50 s | Flag the change on the right. The liquid turns blue. |
 | 5.50–6.50 s | Flag the text change on the left. |
 
-CutFence measures pixels. The explanations above are the human interpretation of the demo. To see a completed review, open [the example report](docs/review-example.html) locally.
+CutFence measures pixels. The explanations above are the human interpretation of the demo. See the [illustrated review](https://yj9461947-web.github.io/cutfence/docs/review-example.html) with both comparison images and editor notes. The same report is included in the repository for offline use.
 
 ## Review your own render
 
