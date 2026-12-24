@@ -160,3 +160,63 @@ test('agent brief excludes approved intervals and source names', () => {
   assert.doesNotMatch(render.markdown(r, true), /Leave this icon|clip\.mov/);
   assert.match(render.markdown(r, true, true), /Leave this icon/);
 });
+
+test('SRT maps visual decisions back to B, skipping Keep without renumbering issue IDs', () => {
+  const r = report([0, 1]);
+  const peak = r.spans[0];
+  const times = (start, end, decision, note) => ({
+    ...peak,
+    start,
+    end,
+    review: { decision, note },
+  });
+  r.grid.trimB = 0.2;
+  r.spans = [
+    times(0, 0.1, 'keep', 'Do not include me'),
+    times(0.25, 1.5, 'fix', '修正左上角的价格'),
+    { ...peak, start: 3599.7999, end: 3600.205 },
+  ];
+  const expected = [
+    '1',
+    '00:00:00,450 --> 00:00:01,700',
+    '#02 · 需修复 · 左上',
+    '修正左上角的价格',
+    '',
+    '2',
+    '01:00:00,000 --> 01:00:00,405',
+    '#03 · 待判断 · 左上',
+    '',
+    '',
+  ].join('\r\n');
+  assert.equal(render.srt(r), expected);
+  assert.match(require('..').srt(r, true), /#03 · Pending · top left/);
+  assert.equal(r.spans.length, 3);
+});
+
+test('a negative offset trims A only, even for a sub-millisecond visual interval', () => {
+  const r = report([95], { offsetMs: -200 });
+  r.spans[0].end = 0.0002;
+  assert.match(
+    render.srt(r, true),
+    /00:00:00,000 --> 00:00:00,001\r\n#01 · Pending · bottom right/,
+  );
+});
+
+test('SRT uses one plain note line, with no injected cues, tags or formatting commands', () => {
+  const r = report([0, 1]);
+  r.spans[0].review = {
+    decision: 'fix',
+    note: 'one\r\n\r\n2\n00:00:00,001 --> 00:00:01,000\u2028<i>text</i> {\\b1}\\N\u202E🚀',
+  };
+  const s = render.srt(r, true);
+  assert.equal(s.split('-->').length, 2);
+  assert.equal(s.trim().split('\r\n').length, 4);
+  assert.doesNotMatch(s, /[<{}\\\u2028\u202E]|clip\.mov/);
+  assert.match(s, /text.*🚀/);
+});
+test('no open visual findings produces no subtitle data, even with warnings', () => {
+  const r = report([0]);
+  r.spans[0].review = { decision: 'keep', note: 'OK' };
+  assert.equal(render.srt(r), '');
+  assert.equal(render.srt(report([], { audio: true })), '');
+});

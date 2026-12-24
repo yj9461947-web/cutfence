@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const { parseArgs } = require('node:util');
 const { compareFiles } = require('../src/media.cjs');
 const { clock } = require('../src/core.js');
-const { markdown } = require('../src/report.js');
+const { markdown, srt } = require('../src/report.js');
 const version = require('../package.json').version;
 const help = [
   'CutFence ' + version + '  ·  Compare two local video renders',
@@ -18,6 +18,7 @@ const help = [
   '  --offset-ms=N     Trim N ms from B, negative values trim A (sampled only)',
   '  --json            Structured report on stdout',
   '  --markdown        Readable review brief on stdout',
+  '  --srt             Visual findings on the revision timeline as UTF-8 SubRip',
   '  --version         Print version',
   '  --help            Show this help',
   '',
@@ -138,23 +139,35 @@ async function main() {
       'every-frame': { type: 'boolean' },
       json: { type: 'boolean' },
       markdown: { type: 'boolean' },
+      srt: { type: 'boolean' },
     },
   });
   if (values.help || values.version) {
     console.log(values.help ? help : version);
     return 0;
   }
-  if (values.json && values.markdown) throw new Error('Choose a single output format');
+  if ([values.json, values.markdown, values.srt].filter(Boolean).length > 1)
+    throw new Error('Choose a single output format');
   if (values.batch !== undefined) {
-    if (positionals.length || values.rules !== undefined || values.markdown)
+    if (positionals.length || values.rules !== undefined || values.markdown || values.srt)
       throw new Error('Pass file paths and rules in the manifest. Use --json for batch output.');
     return batch(values.batch, values);
   }
   if (positionals.length !== 2 || values.rules === '') throw new Error(help);
   const r = await compareFiles(...positionals, optionsFor(values, values.rules));
-  console.log(
-    values.json ? JSON.stringify(r, null, 2) : values.markdown ? markdown(r, true, true) : lines(r),
-  );
+  if (values.srt) {
+    // A blank visual track can still require review for audio or coverage.
+    process.stdout.write(srt(r, true));
+    for (const reason of r.grid.warnings) console.error('CutFence: check ' + reason);
+  } else {
+    console.log(
+      values.json
+        ? JSON.stringify(r, null, 2)
+        : values.markdown
+          ? markdown(r, true, true)
+          : lines(r),
+    );
+  }
   return r.status === 'clear' ? 0 : 1;
 }
 main()

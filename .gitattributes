@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.webm binary
 *.png binary
+*.gif binary
+*.srt text eol=crlf whitespace=-blank-at-eof

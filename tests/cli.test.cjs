@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
+const fs = require('node:fs');
 
 const ffmpeg = ['ffmpeg', 'ffprobe'].every((name) => spawnSync(name, ['-version']).status === 0);
 const needsVideo = {
@@ -53,3 +54,72 @@ test('non-video input cannot return success or a partial report', needsVideo, ()
   assert.equal(p.status, 2, p.stderr);
   assert.equal(p.stdout, '');
 });
+
+test('sample subtitle tracks stay aligned and contain two reviewed edits in each language', () => {
+  for (const suffix of ['', '.zh-CN']) {
+    const track = fs.readFileSync(
+      path.join(__dirname, '../examples/review' + suffix + '.srt'),
+      'utf8',
+    );
+    assert.deepEqual(
+      track.split(/\r?\n/).filter((line) => line.includes('-->')),
+      ['00:00:02,000 --> 00:00:03,500', '00:00:05,500 --> 00:00:06,500'],
+    );
+    assert.match(track, suffix ? /#02 · 需修复 · 左侧/ : /#02 · Fix · left/);
+    assert.match(track, /Soliel.*Soleil/);
+  }
+});
+test('subtitle export is a single-pair format', () => {
+  for (const args of [['--json'], ['--markdown'], ['--batch', 'examples/batch.json']]) {
+    const p = cli('--srt', ...args);
+    assert.equal(p.status, 2);
+    assert.equal(p.stdout, '');
+    assert.match(p.stderr, /format|manifest/);
+  }
+});
+test(
+  'SRT round-trips through ffprobe with exact revision times and no diagnostic text',
+  needsVideo,
+  () => {
+    const p = cli(base, rev, ...rules, '--srt');
+    assert.equal(p.status, 1, p.stderr);
+    // Node itself can write warnings to stderr, independently of the CLI.
+    assert.doesNotMatch(p.stderr, /^CutFence:/m);
+    assert.equal(
+      p.stdout,
+      '1\r\n00:00:02,000 --> 00:00:03,500\r\n#01 · Pending · right\r\n\r\n' +
+        '2\r\n00:00:05,500 --> 00:00:06,500\r\n#02 · Pending · left\r\n\r\n',
+    );
+    const read = spawnSync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-f',
+        'srt',
+        '-i',
+        'pipe:0',
+        '-show_entries',
+        'packet=pts_time,duration_time',
+        '-of',
+        'json',
+      ],
+      { input: p.stdout, encoding: 'utf8' },
+    );
+    assert.equal(read.status, 0, read.stderr);
+    assert.deepEqual(
+      JSON.parse(read.stdout).packets.map((x) => [+x.pts_time, +x.duration_time]),
+      [
+        [2, 1.5],
+        [5.5, 1],
+      ],
+    );
+    const clean = cli(base, base, '--srt');
+    assert.equal(clean.status, 0);
+    assert.equal(clean.stdout, '');
+    const warning = cli(base, base, '--srt', '--audio');
+    assert.equal(warning.status, 1);
+    assert.equal(warning.stdout, '');
+    assert.match(warning.stderr, /check audio/);
+  },
+);

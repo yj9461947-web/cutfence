@@ -165,4 +165,6 @@ export function compareFiles(
   options?: { rules?: RuleInput; everyFrame?: boolean; signal?: { throwIfAborted(): void } },
 ): Promise<Report>;
 export function markdown(report: Report, english?: boolean, includeNames?: boolean): string;
+/** Pending and Fix visual cues, timed from the start of the untrimmed revision. */
+export function srt(report: Report, english?: boolean): string;
 export function html(report: Report, english?: boolean, images?: string[]): string;

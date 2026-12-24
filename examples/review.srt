@@ -1,0 +1,10 @@
+1
+00:00:02,000 --> 00:00:03,500
+#01 · Fix · right
+Restore the amber color. Keep the new price.
+
+2
+00:00:05,500 --> 00:00:06,500
+#02 · Fix · left
+Correct the title from Soliel to Soleil.
+

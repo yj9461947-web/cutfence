@@ -79,6 +79,20 @@ main().catch(error => {
 
 Use `everyFrame: true` in the options object for aligned timelines and `rules.audio: true` for levels. An optional `signal` with `throwIfAborted()` is checked before probing and between frame reads. Some FFmpeg probes and audio decoding run synchronously. Use a worker process for servers or interactive hosts. See [type declarations](../src/index.d.ts) and [a compile-time example](../tests/api.ts).
 
+## SRT on the revision timeline
+
+```sh
+node bin/cutfence.cjs examples/baseline.webm examples/revision.webm --rules examples/rules.json --srt > review.srt
+```
+
+The sample exits 1 and writes two pending cues. Import the file at the start of B, keeping it separate from production captions. In a Node integration, call `srt(result, true)` for English or `srt(result)` for Chinese after assigning decisions and notes to `result.spans[i].review`. See the [English](../examples/review.srt) and [Chinese](../examples/review.zh-CN.srt) examples with fixes.
+
+- Each unapproved visual interval corresponds to one cue. SRT sequence numbers are continuous. The label keeps the original finding number and the location of the largest patch at its peak.
+- Cue times include `grid.trimB`. A 200 ms leader on B shifts 2.00–3.50 s to 2.20–3.70 s. A leader on A leaves B cue times unchanged. Times use milliseconds, with a one-millisecond minimum for very short cues. Editors may round to their frame grid.
+- Notes are flattened to one line. Angle brackets, braces and backslashes become their full-width equivalents to avoid common subtitle formatting and control sequences. Use JSON for the original text.
+- The CLI writes UTF-8 subtitle data to stdout and warning codes to stderr. With no visual cues stdout is empty, even if audio or coverage still requires review. Check the exit status and inspect the JSON for those details.
+- Choose one output format per invocation. Batch mode does not merge independent timelines into one SRT.
+
 ## Batch CLI
 
 A manifest is an array of 1–100 jobs. Each path is relative to the manifest location. Keep the manifest and each rules file within 1 MiB. The [included example](../examples/batch.json) compares the baseline to itself, then checks the changed render.
@@ -95,4 +109,4 @@ Jobs run sequentially. One bad file records an error and later jobs continue. Th
 | 1 | Review | Inspect warnings and spans. |
 | 2 | Error | Fix the input or decoder before trusting the run. |
 
-Use the single-pair CLI for full sample arrays or Markdown. When writing automation, preserve the exit code even when redirecting stdout. Avoid publishing detailed reports from private jobs. See [security and privacy](../SECURITY.md).
+Use the single-pair CLI for full sample arrays, Markdown or SRT. When writing automation, preserve the exit code even when redirecting stdout. Avoid publishing detailed reports from private jobs. See [security and privacy](../SECURITY.md).

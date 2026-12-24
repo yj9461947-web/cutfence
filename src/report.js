@@ -16,7 +16,10 @@
       'Timeline shifted. Trimmed material was excluded.',
     ],
     unprotected: ['部分时刻整个画面都被放行。', 'Entire frame excluded at one or more times.'],
-    inactive: ['部分区域没有覆盖任何采样像素或时间点。', 'An area has no covered pixels or samples.'],
+    inactive: [
+      '部分区域没有覆盖任何采样像素或时间点。',
+      'An area has no covered pixels or samples.',
+    ],
     missing: ['指定区域未达到要求的变化量。', 'Expected change below the required pixel count.'],
     clusterTooLarge: ['噪点过滤值大于画面像素数。', 'Minimum patch size exceeds the entire grid.'],
     audio: ['请复核音频。', 'Review audio.'],
@@ -84,7 +87,11 @@
   function area(r, c, en) {
     const x = r.rules.regions[c.region - 1];
     const status =
-      c.status === 'ok' && x.requiredPixels ? (en ? 'Observed' : '检测到变化') : local(c.status, en);
+      c.status === 'ok' && x.requiredPixels
+        ? en
+          ? 'Observed'
+          : '检测到变化'
+        : local(c.status, en);
     return (
       '#' +
       c.region +
@@ -101,6 +108,78 @@
       (x.requiredPixels ? ' / ' + (en ? 'required ' : '至少 ') + x.requiredPixels + ' px' : '')
     );
   }
+  function position(box, en = false) {
+    const col = Math.min(2, Math.floor((box.x + box.w / 2) * 3));
+    const row = Math.min(2, Math.floor((box.y + box.h / 2) * 3));
+    const names = en
+      ? [
+          'top left',
+          'top',
+          'top right',
+          'left',
+          'center',
+          'right',
+          'bottom left',
+          'bottom',
+          'bottom right',
+        ]
+      : ['左上', '上方', '右上', '左侧', '中央', '右侧', '左下', '下方', '右下'];
+    return names[row * 3 + col];
+  }
+
+  // SRT uses elapsed hours and decimal commas. Round once, before splitting the units.
+  function timecode(ms) {
+    const pad = (value, places = 2) => String(value).padStart(places, '0');
+    return (
+      pad(Math.floor(ms / 3600000)) +
+      ':' +
+      pad(Math.floor(ms / 60000) % 60) +
+      ':' +
+      pad(Math.floor(ms / 1000) % 60) +
+      ',' +
+      pad(ms % 1000, 3)
+    );
+  }
+
+  // Flatten untrusted notes to a single plain line. Some players interpret HTML
+  // or ASS overrides inside SRT, including \N escapes and {...} sequences.
+  function subtitleText(note) {
+    const symbols = { '<': '＜', '>': '＞', '{': '｛', '}': '｝', '\\': '＼' };
+    return String(note)
+      .replace(/[\s\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]+/gu, ' ')
+      .replace(/[<>{}\\]/g, (s) => symbols[s])
+      .trim();
+  }
+
+  // Drop the track at time zero of the untrimmed B file. Keep the review IDs
+  // stable even when an approved interval is omitted from this export.
+  function srt(r, en = false) {
+    const cues = [];
+    for (const [index, span] of r.spans.entries()) {
+      const decision = span.review?.decision || 'pending';
+      if (decision === 'keep') continue;
+      const begin = Math.round((span.start + r.grid.trimB) * 1000);
+      const end = Math.max(begin + 1, Math.round((span.end + r.grid.trimB) * 1000));
+      const heading =
+        '#' +
+        String(index + 1).padStart(2, '0') +
+        ' · ' +
+        local(decision, en) +
+        ' · ' +
+        position(span.boxes[0] || span.box, en);
+      const note = subtitleText(span.review?.note || '');
+      cues.push(
+        [
+          cues.length + 1,
+          timecode(begin) + ' --> ' + timecode(end),
+          heading,
+          ...(note ? [note] : []),
+        ].join('\r\n') + '\r\n\r\n',
+      );
+    }
+    return cues.join('');
+  }
+
   function markdown(r, en = false, includeNames = false) {
     const t = (zh, eng) => (en ? eng : zh);
     const lines = [
@@ -118,7 +197,8 @@
       '',
       method(r),
     ];
-    if (includeNames) lines.push('', '- A  ' + safe(r.baseline.name), '- B  ' + safe(r.revision.name));
+    if (includeNames)
+      lines.push('', '- A  ' + safe(r.baseline.name), '- B  ' + safe(r.revision.name));
     lines.push('', t('## 允许区域', '## Allowed changes'));
     if (!r.coverage.length) lines.push(t('- 无', '- None'));
     for (const c of r.coverage)
@@ -242,5 +322,5 @@
       '</body></html>'
     );
   }
-  return { markdown, html, notices, local, area };
+  return { markdown, html, srt, notices, local, area, position };
 });
