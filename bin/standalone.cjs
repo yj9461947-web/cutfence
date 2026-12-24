@@ -22,6 +22,22 @@ if (
   !html.includes('CutFenceReport')
 )
   throw new Error('Incomplete bundle');
-fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(root, 'dist/CutFence.html'), html);
-console.log('dist/CutFence.html');
+if (process.argv.includes('--hosted')) {
+  // Embed an immutable copy of the offline build. No second network request or
+  // serialization of the live page, which may contain private notes and frames.
+  const version = require('../package.json').version;
+  const payload = Buffer.from(html).toString('base64');
+  const link =
+    '<a id="offline" download="CutFence-v' +
+    version +
+    '.html" data-t="downloadOffline" href="data:text/html;base64,' +
+    payload +
+    '"></a>';
+  const page = html.replace(/<a\s+id="offline"[^>]*>[\s\S]*?<\/a>/, () => link);
+  if (page === html) throw new Error('Missing offline link in the template');
+  process.stdout.write(page);
+} else {
+  fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'dist/CutFence.html'), html);
+  console.log('dist/CutFence.html');
+}

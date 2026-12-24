@@ -6,6 +6,7 @@
   const all = (query) => [...document.querySelectorAll(query)];
   const render = window.CutFenceReport;
   const paths = {
+    zoom: 'M15 15l6 6 M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14 M7 10h6 M10 7v6',
     wipe: 'M12 2v20M9 5H3v14h6m6 0h6V5h-6M6 10l-2 2 2 2m12-4 2 2-2 2',
     lock: 'M6 10h12v10H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v2',
     folder: 'M3 19V5h7l2 2h9v4H6l-3 8h16l3-8',
@@ -31,6 +32,30 @@
   const words = {
     title: ['视频改动检查', 'Visual change review'],
     private: ['仅本机处理', 'On device'],
+    links: ['项目链接', 'Project links'],
+    feedback: ['反馈问题', 'Report a problem'],
+    releases: ['版本发布', 'Releases'],
+    downloadOffline: ['下载单文件离线版', 'Download offline HTML'],
+    inspect: ['放大复核', 'Inspect'],
+    backIssue: ['上一段', 'Previous finding'],
+    nextIssue: ['下一段', 'Next finding'],
+    recenter: ['定位变化', 'Center change'],
+    zoom: ['放大倍数', 'Zoom'],
+    autoZoom: ['自动放大', 'Auto zoom'],
+    entire: ['完整画面', 'Full frame'],
+    panHint: [
+      '拖动画面或聚焦后按方向键，同步移动两侧。',
+      'Drag either image or focus it and use the arrow keys to pan both.',
+    ],
+    panA: ['原版细节，方向键移动', 'Original detail, use arrow keys to pan'],
+    panB: ['修改版细节，方向键移动', 'Revision detail, use arrow keys to pan'],
+    note: ['备注', 'Note'],
+    decision: ['判断', 'Decision'],
+    noteHint: ['添加给剪辑师的备注…', 'Add a note for the editor…'],
+    finish: ['完成', 'Done'],
+    all: ['全部', 'All'],
+    filters: ['按复核意见筛选', 'Filter by decision'],
+    subtitles: ['剪辑复核字幕 · SRT', 'Review subtitles · SRT'],
     export: ['导出', 'Export'],
     open: ['打开视频', 'Open videos'],
     demo: ['重置示例', 'Reset demo'],
@@ -364,6 +389,7 @@
     for (const el of all('main select,main textarea')) el.disabled = busy;
     $('undo').disabled = busy || !history.length;
     $('webReport').disabled = !report;
+    $('subtitles').disabled = !report || !cueCount;
     $('wipe').setAttribute('aria-pressed', wipe);
     $('png').disabled = $('md').disabled = $('report').disabled = !report;
     $('heat').setAttribute('aria-pressed', heat);
@@ -383,24 +409,113 @@
     $('play').replaceChildren(icon(glyph));
     named($('play'), w(glyph));
   }
-  function position(box) {
-    const x = Math.min(2, Math.floor((box.x + box.w / 2) * 3));
-    const y = Math.min(2, Math.floor((box.y + box.h / 2) * 3));
-    return tr(
-      ['左上', '上方', '右上', '左侧', '中央', '右侧', '左下', '下方', '右下'],
-      [
-        'top left',
-        'top',
-        'top right',
-        'left',
-        'center',
-        'right',
-        'bottom left',
-        'bottom',
-        'bottom right',
-      ],
-    )[y * 3 + x];
+  const position = (box) => render.position(box, lang);
+  let filter = 'all',
+    cueCount = 0,
+    activeDetail = -1,
+    reviewQueue = [],
+    cursor = 0;
+  const decisionOf = (s) => s.review?.decision || 'pending';
+  const matches = (s) => filter === 'all' || decisionOf(s) === filter;
+  function updateQueue() {
+    const spans = report?.spans || [];
+    const counts = { all: spans.length, fix: 0, pending: 0, keep: 0 };
+    for (const span of spans) counts[decisionOf(span)]++;
+    $('queue').hidden = spans.length === 0;
+    for (const button of all('[data-filter]')) {
+      const key = button.dataset.filter;
+      button.setAttribute('aria-pressed', key === filter);
+      button.replaceChildren(w(key), node('span', '', counts[key]));
+    }
+    const reviewed = counts.all - counts.pending;
+    $('progressText').textContent = tr('已判定 ', 'Reviewed ') + reviewed + '/' + counts.all;
+    cueCount = counts.fix + counts.pending;
+    $('subtitles').disabled = !cueCount;
+    $('cueHint').textContent = cueCount
+      ? tr(
+          '按修改版 B 的时间导出 ' +
+            cueCount +
+            ' 条待判断和需修复的画面意见，含备注。请放在单独的字幕轨，交片前隐藏。',
+          'Exports ' +
+            cueCount +
+            ' pending or fix visual cues with notes, timed to B. Use a separate track and hide it before delivery.',
+        )
+      : tr('没有待判断或需修复的画面意见。', 'No pending or fix visual cues.');
+    return counts[filter];
   }
+  for (const button of all('[data-filter]')) {
+    button.onclick = () => {
+      filter = button.dataset.filter;
+      listLimit = 50;
+      results();
+      $('issues').scrollTop = 0;
+    };
+  }
+
+  const inspector = window.CutFenceInspector(
+    [$('detailA'), $('detailB')],
+    $('zoom'),
+    $('recenter'),
+  );
+  function detailStatus(message) {
+    $('detailStatus').hidden = !message;
+    $('detailStatus').textContent = message;
+    $('zoom').disabled = $('recenter').disabled = !!message;
+  }
+  function inspect(index) {
+    pause();
+    setDrawing(false);
+    if (!$('inspector').open) {
+      // Keep this queue stable while a decision would remove a row from its filter.
+      reviewQueue = report.spans.flatMap((s, i) => (matches(s) ? [i] : []));
+      cursor = reviewQueue.indexOf(index);
+      $('inspector').showModal();
+    }
+    activeDetail = index;
+    const s = report.spans[index];
+    $('backIssue').disabled = cursor <= 0;
+    $('nextIssue').disabled = cursor + 1 >= reviewQueue.length;
+    $('issueID').textContent =
+      '#' +
+      String(index + 1).padStart(2, '0') +
+      ' · ' +
+      position(s.boxes[0] || s.box) +
+      ' · ' +
+      s.peakPercent.toFixed(3) +
+      '%';
+    $('peakA').textContent = core.clock(s.peak + grid.trimA);
+    $('peakB').textContent = core.clock(s.peak + grid.trimB);
+    $('detailVerdict').value = decisionOf(s);
+    $('detailNote').value = s.review?.note || '';
+    $('detailNote').placeholder = w('noteHint');
+    inspector.clear();
+    detailStatus(tr('载入画面…', 'Loading frames…'));
+    show(s.peak);
+  }
+  $('backIssue').onclick = () => inspect(reviewQueue[--cursor]);
+  $('nextIssue').onclick = () => inspect(reviewQueue[++cursor]);
+  $('detailNote').oninput = $('detailVerdict').onchange = () => {
+    report.spans[activeDetail].review = {
+      decision: $('detailVerdict').value,
+      note: $('detailNote').value,
+    };
+    dirty = true;
+  };
+  $('inspector').onclose = () => {
+    const last = activeDetail;
+    activeDetail = -1;
+    reviewQueue = [];
+    $('detailNote').value = '';
+    inspector.clear();
+    const pos = $('issues').scrollTop;
+    results();
+    $('issues').scrollTop = pos;
+    const focus =
+      $('issues').querySelector('[data-detail="' + last + '"]') ||
+      $('filters').querySelector('[aria-pressed="true"]');
+    focus?.focus({ preventScroll: true });
+  };
+
   function results() {
     const count = $('count'),
       list = $('issues');
@@ -440,18 +555,24 @@
         audio.append(jump);
       }
     }
-    $('more').hidden = !report || Math.max(n, report.audio.spans.length) <= listLimit;
+    if (!n) filter = 'all';
+    const visibleCount = updateQueue();
+    $('more').hidden = !report || Math.max(visibleCount, report.audio.spans.length) <= listLimit;
 
     count.textContent = !report
       ? tr('待检查', 'Pending')
       : n
-        ? tr(n + ' 段需复核', n + ' to review')
+        ? tr(n + ' 段变化', n + ' flagged')
         : report.status === 'review'
           ? tr('需复核', 'Review')
           : tr('未超阈值', 'Below threshold');
     $('stats').textContent = report
       ? tr(
-          '共 ' + report.total + ' 个采样点，' + report.flagged + ' 个达到阈值。点击跳到变化最大处。',
+          '共 ' +
+            report.total +
+            ' 个采样点，' +
+            report.flagged +
+            ' 个达到阈值。点击跳到变化最大处。',
           report.flagged +
             ' of ' +
             report.total +
@@ -469,7 +590,14 @@
           ),
         ),
       );
-    for (const [i, s] of (report?.spans || []).slice(0, listLimit).entries()) {
+    if (n && !visibleCount)
+      list.append(
+        node('div', 'empty', tr('当前筛选下没有画面标记。', 'No findings match this filter.')),
+      );
+    let shown = 0;
+    for (const [i, s] of (report?.spans || []).entries()) {
+      if (!matches(s)) continue;
+      if (++shown > listLimit) break;
       const row = node('button', 'issue');
       row.dataset.start = s.start;
       row.dataset.end = s.end;
@@ -489,21 +617,35 @@
       const wrapper = node('div', 'finding');
       const tools = node('div', 'decision');
       const choice = node('select', 'verdict');
-      named(choice, tr('判断', 'Decision') + ' #' + (i + 1));
+      named(choice, w('decision') + ' #' + (i + 1));
       for (const key of ['pending', 'fix', 'keep']) choice.add(new Option(w(key), key));
       const note = node('input', 'note');
-      named(note, tr('备注', 'Note') + ' #' + (i + 1));
+      named(note, w('note') + ' #' + (i + 1));
       note.maxLength = 500;
-      note.placeholder = tr('添加给剪辑师的备注…', 'Add a note for the editor…');
+      note.placeholder = w('noteHint');
       choice.value = s.review?.decision ?? 'pending';
       note.value = s.review?.note ?? '';
       wrapper.dataset.decision = choice.value;
-      choice.onchange = note.oninput = () => {
+      choice.onchange = note.oninput = (e) => {
         s.review = { decision: choice.value, note: note.value };
         wrapper.dataset.decision = choice.value;
         dirty = true;
+        if (e.target === choice) {
+          if (matches(s)) updateQueue();
+          else {
+            const offset = list.scrollTop;
+            results();
+            list.scrollTop = offset;
+            $('filters').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+          }
+        }
       };
-      tools.append(choice, note);
+      const inspectButton = node('button', 'small inspectButton');
+      label(inspectButton, w('inspect'), 'zoom');
+      named(inspectButton, w('inspect') + ' #' + (i + 1));
+      inspectButton.dataset.detail = i;
+      inspectButton.onclick = () => inspect(i);
+      tools.append(choice, note, inspectButton);
       wrapper.append(row, tools);
       list.append(wrapper);
     }
@@ -558,7 +700,8 @@
         el.placeholder = key === 'end' ? w('whole') : '0';
         named(el, w(key) + ' #' + (i + 1));
         el.onchange = () => {
-          const next = key === 'end' && !el.value && !el.validity.badInput ? null : el.valueAsNumber;
+          const next =
+            key === 'end' && !el.value && !el.validity.badInput ? null : el.valueAsNumber;
           const candidates = cfg.regions.slice();
           candidates[i] = { ...r, [key]: next };
           try {
@@ -671,9 +814,19 @@
         return;
       }
       const timer = setTimeout(failed, 12000);
+      // Decoding and presentation may finish in either order. In particular a
+      // seeked event alone can still leave the previous image on the canvas.
+      let seekDone = false,
+        frameDone = false,
+        callback,
+        fallback;
+      const waitForFrame =
+        !document.hidden && typeof video.requestVideoFrameCallback === 'function';
       function clean() {
         clearTimeout(timer);
-        video.removeEventListener('seeked', finish);
+        clearTimeout(fallback);
+        if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+        video.removeEventListener('seeked', didSeek);
         video.removeEventListener('error', failed);
       }
       function finish() {
@@ -684,9 +837,27 @@
         clean();
         reject(new Error(w('timeout')));
       }
-      video.addEventListener('seeked', finish);
+      function didSeek() {
+        if (video.seeking || seekDone) return;
+        seekDone = true;
+        if (frameDone || !waitForFrame) return finish();
+        // Seeking within one encoded frame may never produce a new presentation.
+        fallback = setTimeout(finish, 80);
+      }
+      video.addEventListener('seeked', didSeek);
       video.addEventListener('error', failed);
-      video.currentTime = at;
+      try {
+        video.currentTime = at;
+        if (waitForFrame) {
+          callback = video.requestVideoFrameCallback(() => {
+            frameDone = true;
+            if (seekDone) finish();
+          });
+        }
+      } catch (err) {
+        clean();
+        reject(err);
+      }
     });
   }
   function seekBoth(at) {
@@ -737,6 +908,14 @@
       }
       if (result.flagged) for (const box of result.boxes) rectangle($('surfaceB'), box, 'warn');
       paintWipe();
+      if (activeDetail >= 0 && $('inspector').open && report?.spans[activeDetail]?.peak === at) {
+        inspector.set(
+          demo ? views : clips.map((c) => c.video),
+          report.spans[activeDetail].box,
+          clips[0].meta,
+        );
+        detailStatus('');
+      }
     }
     return result;
   }
@@ -752,10 +931,14 @@
         if (clips === source && !busy && !waiting) compare(at, true);
       }
     } catch (err) {
-      pause();
-      alertBar(err.message);
+      if (!waiting && !busy) {
+        pause();
+        if ($('inspector').open) detailStatus(err.message);
+        alertBar(err.message);
+      }
     } finally {
       painting = false;
+      if (waiting && !busy) paint();
     }
   }
   function show(at) {
@@ -813,6 +996,7 @@
     cfg = updated;
     report = null;
     prepare();
+    axis();
     regions();
     results();
     alertBar();
@@ -840,12 +1024,16 @@
     const next = example
       ? core.rules({
           minPercent: 0.02,
-          regions: [{ x: 0.056, y: 0.688, w: 0.242, h: 0.175, start: 1, end: 8, requiredPixels: 8 }],
+          regions: [
+            { x: 0.056, y: 0.688, w: 0.242, h: 0.175, start: 1, end: 8, requiredPixels: 8 },
+          ],
         })
       : core.rules();
     core.plan(...items.map((c) => c.meta), next);
     pause();
     release(clips);
+    staged.fill(null);
+    $('preset').value = '';
     history.length = 0;
     wipe = false;
     dirty = false;
@@ -926,9 +1114,15 @@
           alertBar(w('cancelled'));
           return;
         }
-        report = core.report(...clips.map((c) => c.meta), cfg, list, demo ? 'canvas-demo' : 'browser', {
-          audio,
-        });
+        report = core.report(
+          ...clips.map((c) => c.meta),
+          cfg,
+          list,
+          demo ? 'canvas-demo' : 'browser',
+          {
+            audio,
+          },
+        );
         if (restore) restoreNotes(restore);
         alertBar();
       }
@@ -1043,6 +1237,12 @@
     e.preventDefault();
     if (!busy && !document.querySelector('dialog[open]') && e.dataTransfer.files.length)
       picker(e.dataTransfer.files);
+  };
+  $('picker').onclose = () => {
+    if (!$('picker').open) {
+      staged.fill(null);
+      stagedLabels();
+    }
   };
   $('flip').onclick = () => {
     staged.reverse();
@@ -1228,12 +1428,17 @@
       else toast(tr('未能生成图片。', 'Could not draw the card.'));
     }, 'image/png');
   };
+  $('subtitles').onclick = () => {
+    const data = render.srt(report, lang);
+    if (data) save('cutfence-review.srt', data, 'text/plain;charset=utf-8');
+  };
   $('md').onclick = () => save('cutfence.md', brief(true), 'text/markdown;charset=utf-8');
   $('report').onclick = () => {
     save('cutfence.json', JSON.stringify(report), 'application/json');
     dirty = false;
   };
-  $('saveRules').onclick = () => save('rules.json', JSON.stringify(cfg, null, 2), 'application/json');
+  $('saveRules').onclick = () =>
+    save('rules.json', JSON.stringify(cfg, null, 2), 'application/json');
   for (const el of all('dialog .close')) el.onclick = () => el.closest('dialog').close();
   $('open').onclick = () => picker();
   $('lang').onclick = () => {
@@ -1259,7 +1464,9 @@
   function step(direction) {
     pause();
     const k =
-      direction < 0 ? Math.ceil(t * cfg.sampleHz - 1e-7) - 1 : Math.floor(t * cfg.sampleHz + 1e-7) + 1;
+      direction < 0
+        ? Math.ceil(t * cfg.sampleHz - 1e-7) - 1
+        : Math.floor(t * cfg.sampleHz + 1e-7) + 1;
     show(k / cfg.sampleHz);
   }
   $('prev').onclick = () => step(-1);

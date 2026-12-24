@@ -69,9 +69,90 @@ async function smoke() {
       return out;
     };
     const issues = page.locator('.issue');
-    await page.goto(pathToFileURL(path.resolve(process.argv[2] || path.join(root, 'index.html'))).href);
+    await page.goto(
+      pathToFileURL(path.resolve(process.argv[2] || path.join(root, 'index.html'))).href,
+    );
     await ready();
     assert.equal(await issues.count(), 2);
+    assert.equal(await page.innerText('.build'), require('../package.json').version);
+    const filter = (name) => page.click('[data-filter="' + name + '"]');
+    const inspect = async (index) => {
+      await page.click('[data-detail="' + index + '"]');
+      await page.waitForSelector('#detailStatus', { state: 'hidden' });
+      assert(await page.isVisible('#inspector'));
+    };
+    const detailPixels = () =>
+      page.evaluate(() =>
+        ['detailA', 'detailB'].map((id) => {
+          const c = document.getElementById(id);
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let sum = 0;
+          for (let i = 0; i < d.length; i += 1012) sum += d[i] + 3 * d[i + 1] + 7 * d[i + 2];
+          return sum;
+        }),
+      );
+    const closeDetail = async () => {
+      await page.click('#finish');
+      await page.waitForSelector('#inspector', { state: 'hidden' });
+      await page.waitForFunction(
+        () =>
+          document.querySelector('#detailA').getContext('2d').getImageData(640, 360, 1, 1)
+            .data[3] === 0,
+      );
+    };
+    await filter('pending');
+    await inspect(0);
+    assert(await page.isDisabled('#backIssue'));
+    const bottle = await detailPixels();
+    assert(bottle[0] > 0 && bottle[1] > 0 && bottle[1] !== bottle[0]);
+    await page.selectOption('#detailVerdict', 'keep');
+    await page.fill('#detailNote', '允许变色');
+    await page.click('#nextIssue');
+    assert(await page.isDisabled('#nextIssue'));
+    assert.match(await page.innerText('#peakB'), /^00:05/);
+    const text = await detailPixels();
+    assert.notDeepEqual(text, bottle);
+    await page.selectOption('#zoom', '4');
+    const magnified = await detailPixels();
+    await page.focus('#detailA');
+    await page.keyboard.press('ArrowRight');
+    const shifted = await detailPixels();
+    assert(shifted.every((sum, i) => sum !== magnified[i]));
+    const preview = await page.locator('#detailB').boundingBox();
+    await page.mouse.move(preview.x + 45, preview.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(preview.x + 100, preview.y + 80);
+    await page.mouse.up();
+    const panned = await detailPixels();
+    assert(panned.every((sum, i) => sum !== shifted[i]));
+    await page.click('#recenter');
+    assert.deepEqual(await detailPixels(), text);
+    await page.selectOption('#detailVerdict', 'fix');
+    await page.fill('#detailNote', '把 Soliel 改回 Soleil');
+    await closeDetail();
+    await page.waitForFunction(() =>
+      document.querySelector('#progressText').textContent.endsWith('2/2'),
+    );
+    assert.equal(await issues.count(), 0);
+    await filter('fix');
+    assert.equal(await issues.count(), 1);
+    assert.equal(await page.inputValue('.note'), '把 Soliel 改回 Soleil');
+    await page.click('#export');
+    const subtitles = await download('subtitles');
+    assert.match(subtitles, /00:00:05,500 --> 00:00:06,500/);
+    assert.match(subtitles, /#02 · 需修复 · 左侧/);
+    assert.match(subtitles, /把 Soliel 改回 Soleil/);
+    assert.doesNotMatch(subtitles, /#01|允许变色|soleil-v1/);
+    await page.click('#downloads .close');
+    await page.selectOption('.verdict', 'keep');
+    assert.equal(await issues.count(), 0);
+    await page.click('#export');
+    assert(await page.isDisabled('#subtitles'));
+    await page.click('#downloads .close');
+    await filter('all');
+    assert.equal(await issues.count(), 2);
+    for (const el of await page.locator('.verdict').all()) await el.selectOption('pending');
+    for (const el of await page.locator('.note').all()) await el.fill('');
     await issues.nth(1).click();
     assert.match(await page.innerText('#time'), /^00:0[56]/);
     await page.click('#heat');
@@ -114,7 +195,10 @@ async function smoke() {
       buffer: Buffer.from(session),
     });
     await page.waitForFunction(() => document.querySelector('.verdict')?.value === 'fix');
-    assert.equal(await page.locator('.note').first().inputValue(), '恢复瓶身的原色，保留新的价格。');
+    assert.equal(
+      await page.locator('.note').first().inputValue(),
+      '恢复瓶身的原色，保留新的价格。',
+    );
     await page.selectOption('#preset', 'noisy');
     assert.match(await page.innerText('#ruleInfo'), /6 Hz/);
     await page.click('#undo');
@@ -132,16 +216,27 @@ async function smoke() {
     assert.equal(await issues.count(), 1);
     await page.click('#lang');
     assert.equal(await page.innerText('#open'), 'Open videos');
-    for (const width of [390, 768, 1280]) {
+    await inspect(0);
+    for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       await page.waitForTimeout(100);
       assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      assert(
+        await page.evaluate(() => {
+          const el = document.getElementById('inspector');
+          return (
+            el.scrollWidth <= el.clientWidth &&
+            document.getElementById('detailB').getBoundingClientRect().right <= innerWidth
+          );
+        }),
+      );
       assert(
         await page.evaluate(
           () => document.getElementById('viewB').getBoundingClientRect().right <= innerWidth,
         ),
       );
     }
+    await closeDetail();
     await openPair(asset('baseline.webm'), asset('revision.webm'));
     await page.setInputFiles('#json', asset('rules.json'));
     await page.waitForSelector('.region');
@@ -158,11 +253,23 @@ async function smoke() {
         [5.5, 6.5],
       ],
     );
+    await inspect(1);
+    const realPixels = await detailPixels();
+    assert(realPixels[0] > 0 && realPixels[1] > 0 && realPixels[0] !== realPixels[1]);
+    await closeDetail();
+    await page.click('#export');
+    assert.match(await download('subtitles'), /#02 · Pending · left/);
+    await page.click('#downloads .close');
     await openPair(asset('baseline.webm'), asset('baseline.webm'));
     await page.click('#scan');
     await ready();
     assert.equal(await issues.count(), 0);
     assert.equal(await page.innerText('#count'), 'Below threshold');
+    await page.click('#settings');
+    await page.fill('[name=offsetMs]', '200');
+    await page.click('[type=submit]');
+    assert.equal(await page.innerText('#ruler span:last-child'), '7.8s');
+    assert(Math.abs(+(await page.getAttribute('#seek', 'max')) - 7.8) < 0.001);
     await page.click('#settings');
     await page.fill('[name=offsetMs]', '9000');
     await page.click('[type=submit]');
@@ -175,6 +282,12 @@ async function smoke() {
     await ready();
     assert(await page.isDisabled('#copy'));
     assert.match(await page.innerText('#alert'), /cancelled/i);
+    // Confirm that browsers without a frame-presentation callback retain a seeked fallback.
+    await page.evaluate(() => {
+      Object.defineProperty(HTMLVideoElement.prototype, 'requestVideoFrameCallback', {
+        value: undefined,
+      });
+    });
     await openPair(audioClip('original', false), audioClip('quiet', true));
     await page.click('#settings');
     await page.check('[name=audio]');
@@ -182,6 +295,7 @@ async function smoke() {
     await page.click('#scan');
     await ready();
     await page.click('#export');
+    assert(await page.isDisabled('#subtitles'));
     const av = JSON.parse(await download('report'));
     console.log('Audio windows', av.audio);
     assert.equal(av.audio.mode, 'levels');
@@ -190,6 +304,32 @@ async function smoke() {
     assert.equal(av.status, 'review');
     assert.deepEqual(outbound, []);
     assert.deepEqual(errors, []);
+    if (process.argv[2]) {
+      // The hosted page should still give a clean offline download after edits.
+      const hosted = await browser.newPage({ locale: 'en-US' });
+      const bundle = await fs.readFile(path.resolve(process.argv[2]));
+      const artifact = path.join(temp, 'hosted.html');
+      const pageBytes = execFileSync(process.execPath, [
+        path.join(root, 'bin/standalone.cjs'),
+        '--hosted',
+      ]);
+      await fs.writeFile(artifact, pageBytes);
+      await hosted.context().setOffline(true);
+      await hosted.goto(pathToFileURL(artifact).href);
+      await hosted.waitForSelector('.note');
+      await hosted.locator('.note').first().fill('Confidential test note');
+      const offline = hosted.locator('#offline');
+      assert.equal(await offline.innerText(), 'Download offline HTML');
+      const downloaded = hosted.waitForEvent('download', { timeout: 10000 });
+      await offline.click();
+      const copy = await downloaded;
+      assert.equal(
+        copy.suggestedFilename(),
+        'CutFence-v' + require('../package.json').version + '.html',
+      );
+      assert.deepEqual(await fs.readFile(await copy.path()), bundle);
+      await hosted.close();
+    }
     console.log('Browser checks passed.');
   } finally {
     await browser.close();

@@ -1057,3 +1057,251 @@ input:focus::placeholder {
     padding: 0 4px;
   }
 }
+
+.resources {
+  border-top: 1px solid var(--line);
+  margin-top: -6px;
+  padding: 14px 0 28px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.resources a {
+  color: var(--soft);
+  text-decoration: none;
+  font-size: 12px;
+}
+.resources a:hover,
+.resources a:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+/* Decision counts stay visible when a filtered queue is empty. */
+#queue {
+  margin-bottom: 10px;
+  gap: 4px;
+}
+#filters {
+  gap: 3px;
+  background: #111317;
+  padding: 3px;
+  border-radius: 8px;
+}
+#filters button {
+  height: 27px;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 9px;
+  gap: 6px;
+  background: transparent;
+  color: #c2c7cf;
+  font-size: 12px;
+}
+#filters button:hover {
+  background: #202329;
+}
+#filters button[aria-pressed='true'] {
+  color: var(--green);
+  background: #203831;
+}
+#filters span {
+  font: 12px var(--mono);
+}
+#progressText,
+#panHint,
+.cueHint {
+  color: var(--soft);
+  font-size: 12px;
+}
+#progressText {
+  font-variant-numeric: tabular-nums;
+  padding-right: 2px;
+}
+.inspectButton {
+  color: #d8dce1;
+  background: #2a2d34;
+}
+.cueHint {
+  margin: 7px 3px 13px;
+  line-height: 1.55;
+}
+#inspector {
+  width: min(1140px, 95vw);
+  max-height: 95dvh;
+  padding: 20px;
+}
+.inspectHead {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#issueID {
+  font: 13px var(--mono);
+  color: var(--coral);
+}
+#inspectPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: relative;
+  gap: 14px;
+}
+#inspectPair canvas {
+  width: 100%;
+  display: block;
+  border-radius: 7px;
+  background: #101114;
+}
+#inspectPair canvas.pannable {
+  cursor: grab;
+  touch-action: none;
+}
+#inspectPair canvas.pannable:active {
+  cursor: grabbing;
+}
+#inspectPair canvas:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+#inspectPair .filebar span {
+  margin-left: auto;
+}
+#detailStatus {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: #ced2d8;
+}
+.inspectTools {
+  padding: 14px 0;
+  flex-wrap: wrap;
+}
+#inspector .decision {
+  border-top: 1px solid var(--line);
+  padding: 16px 0 0;
+}
+#inspector .decision > * {
+  height: 36px;
+}
+.detailNote {
+  background: #111318;
+  border: 1px solid #373a41;
+  border-radius: 6px;
+  font-size: 13px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 10px;
+}
+#inspectPair b {
+  color: var(--green);
+}
+#inspectPair > div:last-of-type b {
+  color: var(--coral);
+}
+@media (max-width: 700px) {
+  #inspector {
+    padding: 14px;
+  }
+  #inspectPair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .inspectHead {
+    padding-bottom: 8px;
+    gap: 6px;
+  }
+  .inspectHead h2 {
+    font-size: 15px;
+  }
+  .inspectHead .small {
+    width: 30px;
+    padding: 0;
+  }
+  #issueID {
+    font-size: 11px;
+  }
+  .inspectTools {
+    padding: 11px 0;
+    gap: 7px;
+  }
+  #panHint {
+    width: 100%;
+    font-size: 11px;
+  }
+  #inspector .decision {
+    gap: 6px;
+    padding-top: 11px;
+  }
+  #finish {
+    padding: 0 9px;
+  }
+  #inspector select {
+    padding: 4px;
+  }
+  .inspectButton {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  #filters button {
+    padding: 0 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  #filters span {
+    font-size: 11px;
+  }
+  #progressText {
+    font-size: 11px;
+  }
+  #queue {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 400px) {
+  #filters button {
+    padding: 0 4px;
+  }
+  #progressText {
+    font-size: 10px;
+  }
+  #subs {
+    padding: 0 4px;
+    font-size: 11px;
+  }
+  #inspector .decision {
+    flex-wrap: wrap;
+  }
+  #detailNote {
+    order: -1;
+    flex-basis: 100%;
+  }
+  #finish {
+    margin-left: auto;
+  }
+  #inspector .inspectHead {
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  .inspectHead h2 {
+    font-size: 13px;
+  }
+  #subs svg {
+    display: none;
+  }
+  #issueID {
+    font-size: 10px;
+  }
+  #filters {
+    flex: 1;
+  }
+  #filters button {
+    flex: 1;
+  }
+  #queue .spacer {
+    display: none;
+  }
+  #queue #progressText {
+    width: 100%;
+  }
+}

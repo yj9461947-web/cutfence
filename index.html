@@ -24,7 +24,7 @@
             /></svg
           >CutFence
         </div>
-        <span class="tag" data-t="title"></span><span class="build">0.2.0</span>
+        <span class="tag" data-t="title"></span><span class="build">0.3.0</span>
         <div class="spacer"></div>
         <span class="privacy" data-icon="lock" data-t="private"></span>
         <button id="lang" class="ghost">EN</button>
@@ -74,7 +74,13 @@
             <span class="mono" id="time"></span>
           </div>
           <div class="spacer"></div>
-          <button class="ghost" id="wipe" data-icon="wipe" data-t="wipe" aria-pressed="false"></button>
+          <button
+            class="ghost"
+            id="wipe"
+            data-icon="wipe"
+            data-t="wipe"
+            aria-pressed="false"
+          ></button>
           <button
             class="ghost"
             id="heat"
@@ -87,7 +93,15 @@
         <div class="track">
           <canvas id="bars"></canvas>
           <i id="needle"></i>
-          <input id="seek" type="range" min="0" max="100" step="0.001" value="0" data-label="seek" />
+          <input
+            id="seek"
+            type="range"
+            min="0"
+            max="100"
+            step="0.001"
+            value="0"
+            data-label="seek"
+          />
         </div>
         <div id="ruler"></div>
         <div class="progress" id="progress" hidden><i></i></div>
@@ -103,6 +117,16 @@
           </div>
           <p id="stats"></p>
           <div id="audioInfo"></div>
+          <div id="queue" class="row" hidden>
+            <div id="filters" class="row" role="group" data-label="filters">
+              <button data-filter="all"></button>
+              <button data-filter="pending"></button>
+              <button data-filter="fix"></button>
+              <button data-filter="keep"></button>
+            </div>
+            <div class="spacer"></div>
+            <span id="progressText" aria-live="polite"></span>
+          </div>
           <div id="issues"></div>
           <button class="ghost small" id="more" data-t="more" hidden></button>
         </section>
@@ -139,7 +163,73 @@
         <div class="spacer"></div>
         <span data-t="caveat"></span>
       </footer>
+      <nav class="resources row" data-label="links">
+        <a
+          href="https://github.com/yj9461947-web/cutfence"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub</a
+        >
+        <a
+          id="offline"
+          href="https://github.com/yj9461947-web/cutfence/releases"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-t="releases"
+        ></a>
+        <a
+          href="https://github.com/yj9461947-web/cutfence/issues/new?template=review.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-t="feedback"
+        ></a>
+      </nav>
     </main>
+    <dialog id="inspector" aria-labelledby="inspectTitle">
+      <div class="row inspectHead">
+        <h2 id="inspectTitle" data-t="inspect"></h2>
+        <span id="issueID"></span>
+        <div class="spacer"></div>
+        <button class="small" id="backIssue" data-icon="prev" data-label="backIssue"></button>
+        <button class="small" id="nextIssue" data-icon="next" data-label="nextIssue"></button>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <div id="inspectPair">
+        <div>
+          <div class="filebar row">
+            <b>A</b><strong data-t="before"></strong><span id="peakA"></span>
+          </div>
+          <canvas id="detailA" width="1280" height="720" tabindex="0" data-label="panA"></canvas>
+        </div>
+        <div>
+          <div class="filebar row">
+            <b>B</b><strong data-t="after"></strong><span id="peakB"></span>
+          </div>
+          <canvas id="detailB" width="1280" height="720" tabindex="0" data-label="panB"></canvas>
+        </div>
+        <span id="detailStatus" role="status"></span>
+      </div>
+      <div class="row inspectTools">
+        <button id="recenter" class="small" data-icon="box" data-t="recenter"></button>
+        <select id="zoom" data-label="zoom">
+          <option value="auto" data-t="autoZoom"></option>
+          <option value="1" data-t="entire"></option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+        <span id="panHint" data-t="panHint"></span>
+      </div>
+      <div class="decision">
+        <select id="detailVerdict" data-label="decision">
+          <option value="pending" data-t="pending"></option>
+          <option value="fix" data-t="fix"></option>
+          <option value="keep" data-t="keep"></option>
+        </select>
+        <input id="detailNote" class="detailNote" data-label="note" maxlength="500" />
+        <button id="finish" class="accent close" data-t="finish"></button>
+      </div>
+    </dialog>
     <dialog id="picker">
       <div class="row">
         <h2 data-t="load"></h2>
@@ -209,6 +299,8 @@
       </div>
       <p data-t="privacy"></p>
       <button id="webReport" class="accent" data-t="webReport" data-icon="download"></button>
+      <button id="subtitles" data-icon="sub" data-t="subtitles"></button>
+      <div class="cueHint" id="cueHint"></div>
       <button id="png" data-t="png" data-icon="download"></button>
       <button id="md" data-t="markdown" data-icon="download"></button>
       <button id="report" data-t="report" data-icon="download"></button>
@@ -229,6 +321,7 @@
     <script src="src/report.js"></script>
     <script src="examples/scene.js"></script>
     <script src="src/card.js"></script>
+    <script src="src/inspector.js"></script>
     <script src="src/app.js"></script>
   </body>
 </html>

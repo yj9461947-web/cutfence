@@ -1,6 +1,6 @@
 {
   "name": "cutfence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Review visual changes outside time-bound edit regions in two synchronized video renders.",
   "license": "MIT",
@@ -11,6 +11,7 @@
   "scripts": {
     "test": "node --test tests/core.test.cjs tests/advanced.test.cjs tests/cli.test.cjs tests/media.test.cjs tests/action.test.cjs tests/portrait.test.cjs",
     "demo": "node bin/demo.cjs",
+    "preview": "node tests/preview.cjs",
     "bundle": "node bin/standalone.cjs",
     "test:browser": "node tests/browser.cjs && node bin/standalone.cjs && node tests/browser.cjs dist/CutFence.html",
     "fixtures": "node tests/fixtures.cjs",
