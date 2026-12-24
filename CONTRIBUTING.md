@@ -19,6 +19,8 @@ npm run demo
 npm run bundle
 ```
 
+For a web page with a built-in download of the clean single-file app, run `node bin/standalone.cjs --hosted > dist/index.html` after `npm run bundle`. The hosted variant includes the offline bytes, so the download works after the network disconnects. Serve it as UTF-8 HTML.
+
 The optional development dependencies are locked in `package-lock.json`. They provide TypeScript and Playwright. Install Chromium once, or set `CHROMIUM_PATH` to an existing compatible executable and omit the browser download.
 
 ```sh
@@ -36,10 +38,13 @@ On a new Linux worker the Playwright install command may also need `--with-deps`
 | `src/core.js` | Rule validation, timeline, masks, components and aggregation shared by browser and Node |
 | `src/media.cjs` and `src/audio.js` | FFmpeg input, timestamps, audio level analysis and the browser audio adapter |
 | `src/app.js`, `src/app.css` and `index.html` | Review interface and session state |
-| `src/card.js` and `src/report.js` | PNG, human-readable exports and safe rendering of notes |
+| `src/inspector.js` | Linked peak-frame crops, zoom and keyboard or pointer panning |
+| `src/card.js` and `src/report.js` | PNG, HTML, SRT, Markdown and safe rendering of notes |
 | `src/index.cjs` and `src/index.d.ts` | Node entry point and public type contract |
 | `bin/` and `action.yml` | CLI, action adapter, sample verification and standalone build |
 | `examples/` and `tests/` | Original synthetic animation, encoded examples and regression cases |
+
+Run `npm run preview` with the browser test dependencies and FFmpeg to regenerate the short README animation. The script only captures the built-in demo. Font rendering and palette selection may vary by operating system.
 
 ## Pull requests
 

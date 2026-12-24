@@ -4,7 +4,9 @@
 
 **客户只让把价格改成 38 美元，为什么香水也变蓝了？** 把两个版本放在一起，框出允许修改的地方，CutFence 会列出其他变化，还能提醒你指定位置是不是根本没改。
 
-![绿色虚线框放行价格，红框标出右侧香水异常变色。](docs/compare.png)
+[![先查看价格和瓶身颜色，再同步放大两版品名，给剪辑师写下修改意见。](docs/walkthrough.gif)](https://yj9461947-web.github.io/cutfence/)
+
+[单文件版（页面底部可下载）](https://cutfence.workspace-565281.chatgpt.site/) · [版本发布](https://github.com/yj9461947-web/cutfence/releases) · [静态对比图](docs/compare.png) · [中文字幕样例](examples/review.zh-CN.srt) · [反馈问题](https://github.com/yj9461947-web/cutfence/issues/new?template=review.md)
 
 ## 一分钟试用
 
@@ -17,7 +19,18 @@
 | 2.00–3.50 秒 | 右侧香水颜色由琥珀色变为蓝色。 |
 | 5.50–6.50 秒 | 左侧的 Soleil 被误写成 Soliel。 |
 
-点第二条结果，打开「差异着色」，再试试「拉杆对比」。软件负责定位像素差异，品名拼错是人对着画面看出来的。可以[查看带对比图和修改意见的英文复核单](https://yj9461947-web.github.io/cutfence/docs/review-example.html)。
+点第二条结果旁的「放大复核」。左右两幅图会对准同一处，试试 4 倍放大，再拖动任一画面。软件标出像素差异，品名拼错需要你看图判断。也可以[查看带图的英文复核单](https://yj9461947-web.github.io/cutfence/docs/review-example.html)。
+
+## 把意见交给剪辑师
+
+假设客户确认蓝色瓶身可以保留，只需要修正品名。
+
+1. 第一段选「保留」。第二段选「需修复」，备注写“请把左侧的 Soliel 改回 Soleil”。
+2. 在结果栏按「待判断」「需修复」「保留」筛选。进入「放大复核」后，顶部的上一段和下一段会按照打开时的列表切换。关闭窗口后，筛选结果和进度会更新。
+3. 点「导出」→「剪辑复核字幕 · SRT」。这次只会导出第 2 条，时间是 5.50–6.50 秒。导出始终包含全部待判断和需修复的画面意见，不受筛选影响。
+4. 把字幕导入支持 SRT 的剪辑软件，单独放一条字幕轨，对齐**未裁剪的修改版 B 开头**。B 多出来的片头时间已自动加回。最终交片前关闭复核字幕轨。
+
+也可以直接用[修改版视频](examples/revision.webm)和[两条中文复核字幕](examples/review.zh-CN.srt)试验。
 
 ## 检查自己的视频
 
@@ -31,6 +44,7 @@
 ## 保存与交接
 
 - **HTML 复核单**可离线打开和打印，包含文件名、备注和前 12 段对比图。其余标记仍列出时间与结论。
+- **SRT** 按修改版时间输出位置、判断和备注，不含文件名、音量与覆盖警告。没有待处理画面项时按钮会禁用。
 - **PNG** 保存当前时刻原版、修改版和时间轴。
 - **Markdown** 包含文件名、时间、画面位置和复核意见。「复制给 Codex」会略去文件名以及已标为保留的画面项。你可以先检查文字，再自行粘贴。
 - **完整 JSON** 保存数据和备注。再次载入同一对素材，选择「导入规则或复核」并载入之前的 JSON。工具会重新扫描，检查源文件信息和标记是否一致，再恢复意见。
@@ -46,6 +60,7 @@
 npm run demo
 node bin/cutfence.cjs examples/baseline.webm examples/revision.webm --rules examples/rules.json
 node bin/cutfence.cjs original.mp4 edited.mp4 --every-frame --audio --json > review.json
+node bin/cutfence.cjs original.mp4 edited.mp4 --srt > review.srt
 node bin/cutfence.cjs --batch examples/batch.json --json > batch-report.json
 ```
 

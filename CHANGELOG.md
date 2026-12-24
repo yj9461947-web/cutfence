@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 · Review on the edit timeline
+
+- Inspect a visual finding with synchronized pan, auto framing, a full-frame view and up to 8× zoom. The inspector shows the peak time in each source.
+- Filter results by decision, track review progress and edit notes without closing the inspector.
+- Export UTF-8 SRT cues for pending and fix items on the untrimmed B timeline. Includes the browser, `--srt`, a typed Node helper and two example subtitle tracks.
+- Refresh the ruler when the offset changes. Wait for video presentation on supporting browsers, with a bounded fallback when a seek stays within the same frame.
+- Add a reproducible GIF walkthrough. Keep the existing v2 rules, saved review format and CLI exit codes.
+
 ## 0.2.0
 
 ### Detection

@@ -4,11 +4,11 @@ CutFence is designed for comparing local videos you trust. The browser build run
 
 - Keep your browser and FFmpeg updated. Use an isolated worker for media from unknown sources. The tool is not a sandbox.
 - Review a batch manifest before running it. Jobs refer to local input paths. Use trusted rule files and inputs in CI.
-- HTML exports include both images, names and notes. JSON and Markdown may contain file names. Diagnostic errors can include local paths. Check before sharing.
+- HTML exports include both images, names and notes. JSON and Markdown may contain file names. Review subtitles contain visual decisions and notes. Treat these files as private until reviewed. Diagnostic errors can include local paths. Check before sharing.
 - The action needs no repository write token. Keep workflows read-only when processing pull requests. Use a trusted, reviewed action revision.
 
 ## Reporting
 
 If a problem could expose data or affect system integrity, use the repository's **Security → Report a vulnerability** option when available. If private reporting is unavailable, open a minimal issue requesting a private contact route. Do not post sensitive details, client files or triggering media publicly.
 
-The current development line is 0.2.x. Security fixes target the latest release line. Older builds are retained for comparison only.
+The current development line is 0.3.x. Security fixes target the latest release line. Older builds are retained for comparison only.

@@ -34,6 +34,16 @@ node bin/cutfence.cjs local/fixtures/original.mkv local/fixtures/delayed.mkv --o
 
 The [portrait test](../tests/portrait.test.cjs) also creates a 360 × 640 H.264/AAC MP4 with spaces and Chinese characters in the path. A subtitle-sized bar appears from frame 15 through 45 inclusive. Of 60 frames, 31 flag before masking. With a bottom 20% region and a 300-pixel minimum edit, the outside count falls to zero and the required change is observed. A rotation check verifies the displayed dimensions after a 90° rotation.
 
+## Review and delivery checks in 0.3.0
+
+Run `npm run verify` and `npm run demo`. On Linux, all 54 Node tests passed with zero skips on Node 20.20.2, 22.24.0 and 24.24.0 using FFmpeg 7.1.6. The TypeScript example and browser scenarios passed on the source and standalone pages in headless Chromium 149.
+
+- Compare the two included WebM files with the included rules. On a local 15-scan repeat after the seek change, every run found the same two intervals. Browser decoders, time rounding and variable rates can still affect sampling.
+- Use the four filters and inspect the two peaks in the pending queue. Pan one image and confirm that both move. Mark the bottle Keep and the title Fix. Only item 02 should appear in the SRT with its original ID and note. Mark both Keep and the SRT button should disable.
+- The CLI tests parse the actual SRT with ffprobe to check cue times and durations. They also cover a blank visual track with an audio warning. The engine tests cover positive and negative offsets, hour rollover, note formatting and sub-millisecond ranges.
+- The hosted build includes a clean copy of the offline app. A browser test disconnects the network, enters a temporary review note and downloads the app. It compares the bytes with a clean rebuild to check that the note and any footage stay out of the download.
+- The browser tests cover local video loading, both UI languages, linked panning with pointer and keyboard input, saving and filtering decisions, and the fallback without a video-frame callback. Layout checks use 320, 390, 768 and 1280 px viewports. They do not establish native mobile or Safari support.
+
 ## Local validation for 0.2.0
 
 | Environment | Observed |
