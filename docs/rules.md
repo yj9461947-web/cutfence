@@ -75,4 +75,4 @@ The CLI checks up to 600 seconds including the longer trim. For browser audio, e
 | `clusterTooLarge` | The minimum patch size exceeds the whole grid. Lower it. |
 | `audio` | Inspect `audio.warnings` and `audio.spans`. |
 
-Browser reviews add a decision and note to visual spans. Marking a finding Keep does not change the measured status. To restore notes, reopen the source pair and import the complete browser report. Source metadata and rescanned spans must match. This check helps avoid accidental mix-ups. It does not authenticate the files.
+Browser reviews add a decision and note to visual spans. Marking a finding Keep does not change the measured status. To restore notes, reopen the source pair and import the complete browser report. Source metadata and all rescanned spans must match. For each span, CutFence checks timing, peak percentage, the combined bounding box, patch count and the locations and pixel counts of the recorded peak patches. If one span differs, no saved decisions are applied. This check helps avoid accidental mix-ups. It does not authenticate the files.

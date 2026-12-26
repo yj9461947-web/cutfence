@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 · Trial feedback and safer review restoration
+
+- Add bilingual trial feedback. Copy a short message with the app version and demo or local mode, then choose where to share it. No feedback is sent automatically.
+- Keep the preset picker consistent with the active rules after cancelling a change.
+- Require matching peak locations and patch sizes before restoring saved review decisions.
+- Support the browser test suite on managed Chromium installations that block local file navigation. CI still uses the default offline file checks.
+
 ## 0.3.0 · Review on the edit timeline
 
 - Inspect a visual finding with synchronized pan, auto framing, a full-frame view and up to 8× zoom. The inspector shows the peak time in each source.

@@ -29,6 +29,8 @@ The original animated example contains two deliberate regressions. No customer f
 
 CutFence measures pixels. The explanations above are the human interpretation of the demo. See the [illustrated review](https://yj9461947-web.github.io/cutfence/docs/review-example.html) with both comparison images and editor notes. The same report is included in the repository for offline use.
 
+**How did the handoff go?** Tell us which step helped or got in the way. Use **Share feedback** at the bottom of the page to copy your message, app version and demo or local mode. Reply privately to the person who invited you, or [post a public issue](https://github.com/yj9461947-web/cutfence/issues/new?template=experience.md). Nothing is submitted automatically. Please leave out client details and footage.
+
 ## Review your own render
 
 - **Open videos** loads two local files. Use matching timelines. If B has an extra 200 ms of leader, enter `200` under **Settings → Offset**. The trimmed portion remains a review warning.

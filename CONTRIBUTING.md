@@ -31,6 +31,14 @@ npm run verify
 
 On a new Linux worker the Playwright install command may also need `--with-deps`. The verification script runs the engine and integration tests, type checking, and the interactive scenario against both the source page and rebuilt standalone page. Run `npm run test:types` or `npm run test:browser` independently for faster iteration.
 
+If a managed browser blocks `file://` navigation, run the same scenarios using local Playwright routes. For example, on Linux with system Chromium installed, run
+
+```sh
+CUTFENCE_TEST_HTTP=1 CHROMIUM_PATH=/usr/bin/chromium npm run verify
+```
+
+Playwright serves the expected static files from disk at a simulated localhost origin. No server is needed. Unexpected HTTP requests fail the check. This mode exercises the interface and downloads but cannot verify opening a file directly from disk. Keep the default mode for release checks.
+
 ## Where to work
 
 | Files | Responsibility |

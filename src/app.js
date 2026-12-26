@@ -20,6 +20,8 @@
     layers: 'M2 8 12 3l10 5-10 5z M2 12l10 5 10-5M2 16l10 5 10-5',
     box: 'M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M11 4h2M4 11v2M20 11v2M11 20h2',
     copy: 'M9 9h11v12H9z M15 6V3H4v12h2',
+    comment: 'M4 4h16v13H9l-5 4z M8 9h8 M8 12h5',
+    external: 'M10 5H4v15h15v-6 M14 4h6v6 M10 14 20 4',
     sliders: 'M4 7h5m4 0h7M4 17h8m4 0h4M9 5h4v4H9z M12 15h4v4h-4z',
     sub: 'M3 5h18v14H3z M6 12h2m3 0h7M6 15h8m2 0h2',
     scan: 'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M2 12h20',
@@ -34,6 +36,17 @@
     private: ['仅本机处理', 'On device'],
     links: ['项目链接', 'Project links'],
     feedback: ['反馈问题', 'Report a problem'],
+    experience: ['试用反馈', 'Share feedback'],
+    feedbackQuestion: [
+      '你想检查什么？哪一步帮了忙，或让你卡住了？',
+      'What were you checking? Which step helped or got in your way?',
+    ],
+    feedbackPrivacy: [
+      '复制后可回复邀请人，或粘贴到公开的 GitHub 议题。不会自动发送。请勿填写文件名或客户信息。换片或重置示例会清空草稿。',
+      'Copy your reply to share privately or post in a public GitHub issue. Omit file names and client details. Nothing is sent automatically. Loading videos or resetting the demo clears this draft.',
+    ],
+    copyFeedback: ['复制反馈', 'Copy feedback'],
+    githubFeedback: ['打开 GitHub 议题', 'Open GitHub issue'],
     releases: ['版本发布', 'Releases'],
     downloadOffline: ['下载单文件离线版', 'Download offline HTML'],
     inspect: ['放大复核', 'Inspect'],
@@ -1013,6 +1026,9 @@
       noisy: [6, 512, 48, 0.25, 18],
     }[$('preset').value];
     if (!preset) return;
+    // This picker applies a preset once. A declined or invalid change must
+    // leave the current settings visible and allow the same preset to be retried.
+    $('preset').value = '';
     const [sampleHz, maxEdge, delta, minPercent, minCluster] = preset;
     try {
       change({ ...cfg, sampleHz, maxEdge, delta, minPercent, minCluster });
@@ -1033,6 +1049,7 @@
     pause();
     release(clips);
     staged.fill(null);
+    $('feedbackText').value = '';
     $('preset').value = '';
     history.length = 0;
     wipe = false;
@@ -1340,6 +1357,8 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
   function restoreNotes(saved) {
+    // Equal changed-pixel counts can describe edits in entirely different places.
+    const sameBox = (a, b) => a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
     const same =
       saved.spans.length === report.spans.length &&
       saved.spans.every((s, i) => {
@@ -1349,7 +1368,14 @@
           s.start === now.start &&
           s.end === now.end &&
           s.peak === now.peak &&
-          s.peakPercent === now.peakPercent
+          s.peakPercent === now.peakPercent &&
+          s.totalPatches === now.totalPatches &&
+          sameBox(s.box, now.box) &&
+          Array.isArray(s.boxes) &&
+          s.boxes.length === now.boxes.length &&
+          s.boxes.every(
+            (box, j) => sameBox(box, now.boxes[j]) && box.pixels === now.boxes[j].pixels,
+          )
         );
       });
     if (!same) {
@@ -1366,16 +1392,51 @@
   function brief(names) {
     return render.markdown(report, lang, names);
   }
-  $('copy').onclick = async () => {
-    if (!report) return;
-    const value = brief(false);
+  async function copyText(value) {
     try {
       await navigator.clipboard.writeText(value);
-      toast(tr('已复制修改清单，可粘贴给 Codex。', 'Copied. Paste into Codex.'));
+      return true;
     } catch {
       $('prompt').value = value;
       $('manual').showModal();
       $('prompt').select();
+      return false;
+    }
+  }
+  $('manual').onclose = () => {
+    $('prompt').value = '';
+  };
+  $('copy').onclick = async () => {
+    if (report && (await copyText(brief(false))))
+      toast(tr('已复制修改清单，可粘贴给 Codex。', 'Copied. Paste into Codex.'));
+  };
+  const feedbackText = $('feedbackText');
+  function updateFeedback() {
+    $('copyFeedback').disabled = !feedbackText.value.trim();
+    $('feedbackStatus').textContent = '';
+  }
+  $('giveFeedback').onclick = () => {
+    pause();
+    const mode = demo ? tr('内置示例', 'Built-in demo') : tr('本地视频', 'Local videos');
+    $('feedbackContext').textContent =
+      'CutFence v' + document.querySelector('.build').textContent + ' · ' + mode;
+    feedbackText.placeholder = tr(
+      '例如：我想把错别字标到时间线上，没找到导出字幕的按钮。',
+      'Example: I wanted to mark a typo on the timeline but couldn’t find the subtitle export.',
+    );
+    updateFeedback();
+    $('feedbackDialog').showModal();
+  };
+  feedbackText.oninput = updateFeedback;
+  $('copyFeedback').onclick = async () => {
+    // Never serialize a report, clip metadata or review notes into public feedback.
+    const message = feedbackText.value.trim();
+    if (await copyText($('feedbackContext').textContent + '\n' + message)) {
+      if (feedbackText.value.trim() !== message) return;
+      $('feedbackStatus').textContent = tr(
+        '已复制。粘贴并提交后，对方才能看到。',
+        'Copied. Paste and send it when ready.',
+      );
     }
   };
   $('export').onclick = () => {
