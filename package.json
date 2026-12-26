@@ -1,6 +1,6 @@
 {
   "name": "cutfence",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Review visual changes outside time-bound edit regions in two synchronized video renders.",
   "license": "MIT",

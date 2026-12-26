@@ -1075,6 +1075,68 @@ input:focus::placeholder {
   color: var(--green);
   text-decoration: underline;
 }
+#giveFeedback {
+  margin-left: auto;
+  color: var(--green);
+}
+@media (max-width: 430px) {
+  .resources {
+    justify-content: space-between;
+    gap: 12px;
+  }
+  #giveFeedback {
+    width: 100%;
+    height: 38px;
+  }
+}
+#feedbackDialog label {
+  padding: 16px 0 10px;
+}
+.feedbackDraft {
+  background: #111216;
+  border: 1px solid #393c43;
+  border-radius: 8px;
+  padding: 12px;
+}
+.feedbackDraft:focus-within {
+  border-color: var(--green);
+}
+#feedbackContext,
+#feedbackStatus {
+  color: var(--green);
+  font-size: 12px;
+}
+#feedbackText {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  resize: vertical;
+  min-height: 70px;
+  border: 0;
+  outline: none;
+  font: inherit;
+}
+#feedbackText::placeholder {
+  color: var(--soft);
+}
+#feedbackPrivacy {
+  margin: 12px 0 18px;
+}
+.feedbackActions {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+.feedbackActions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+#feedbackStatus:not(:empty) {
+  margin-top: 12px;
+}
 
 /* Decision counts stay visible when a filtered queue is empty. */
 #queue {

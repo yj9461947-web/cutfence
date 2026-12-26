@@ -9,6 +9,104 @@ const { execFileSync } = require('node:child_process');
 const os = require('node:os');
 const root = path.join(__dirname, '..');
 const asset = (name) => path.join(root, 'examples', name);
+const index = path.join(root, 'index.html');
+
+// Keep file:// as the default. Managed browsers can instead load the same
+// bytes via Playwright's in-memory routes, without starting a web server.
+async function openApp(page, entry, outbound) {
+  const local = new Map();
+  let url = pathToFileURL(entry).href;
+  if (process.env.CUTFENCE_TEST_HTTP === '1') {
+    url = 'http://localhost/index.html';
+    local.set(url, entry);
+    if (entry === index) {
+      for (const file of [
+        'src/app.css',
+        'src/core.js',
+        'src/audio.js',
+        'src/report.js',
+        'examples/scene.js',
+        'src/card.js',
+        'src/inspector.js',
+        'src/app.js',
+      ]) {
+        local.set(new URL(file, url).href, path.join(root, file));
+      }
+    }
+  }
+  await page.route(/^https?:/, (route) => {
+    const request = route.request();
+    const file = local.get(request.url());
+    if (file && request.method() === 'GET') {
+      local.delete(request.url());
+      return route.fulfill({ path: file });
+    }
+    outbound.push(request.url());
+    return route.abort();
+  });
+  await page.goto(url);
+  assert.equal(local.size, 0, 'Expected all static assets to load');
+}
+
+async function checkFeedback(page, demo) {
+  const version = require('../package.json').version;
+  const context = 'CutFence v' + version + (demo ? ' · 内置示例' : ' · Local videos');
+  const message = demo ? '用放大复核看清了错别字。' : 'I found the subtitle export.';
+  // Keep clipboard tests isolated from any real clipboard and permission prompts.
+  await page.evaluate((allow) => {
+    window.writes = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        async writeText(text) {
+          if (!allow) throw new Error('Permission denied');
+          window.writes.push(text);
+        },
+      },
+    });
+  }, demo);
+  await page.click('#giveFeedback');
+  assert.equal(await page.innerText('#feedbackTitle'), demo ? '试用反馈' : 'Share feedback');
+  assert.equal(await page.innerText('#feedbackContext'), context);
+  assert.equal(await page.inputValue('#feedbackText'), '');
+  await page.fill('#feedbackText', '  ');
+  assert(await page.isDisabled('#copyFeedback'));
+  await page.fill('#feedbackText', message);
+  assert.deepEqual(await page.evaluate(() => window.writes), []);
+  assert.equal(
+    await page.getAttribute('#feedbackDialog a', 'href'),
+    'https://github.com/yj9461947-web/cutfence/issues/new?template=experience.md',
+  );
+  const expected = context + '\n' + message;
+  await page.click('#copyFeedback');
+  if (demo) {
+    assert.deepEqual(await page.evaluate(() => window.writes), [expected]);
+    assert.match(await page.innerText('#feedbackStatus'), /已复制/);
+    await page.fill('#feedbackText', message + '!');
+    assert.equal(await page.innerText('#feedbackStatus'), '');
+  } else {
+    await page.waitForSelector('#manual');
+    assert.equal(await page.inputValue('#prompt'), expected);
+    await page.click('#manual .close');
+  }
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert(await page.locator('#feedbackDialog').evaluate((d) => d.scrollWidth <= d.clientWidth));
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  }
+  await page.keyboard.press('Escape');
+  assert(await page.isHidden('#feedbackDialog'));
+  if (demo) {
+    await page.click('#copy');
+    const brief = await page.evaluate(() => window.writes[1]);
+    assert.match(brief, /恢复瓶身的原色/);
+    assert(!brief.includes(message));
+  }
+  await page.evaluate(() => {
+    delete navigator.clipboard;
+    delete window.writes;
+  });
+}
 
 async function smoke() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -18,9 +116,6 @@ async function smoke() {
   try {
     const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } });
     page.on('pageerror', (err) => errors.push(err.message));
-    page.on('request', (req) => {
-      if (/^https?:/.test(req.url())) outbound.push(req.url());
-    });
     page.on('console', (msg) => {
       if (msg.type() === 'error') console.error(msg.text());
     });
@@ -69,9 +164,7 @@ async function smoke() {
       return out;
     };
     const issues = page.locator('.issue');
-    await page.goto(
-      pathToFileURL(path.resolve(process.argv[2] || path.join(root, 'index.html'))).href,
-    );
+    await openApp(page, process.argv[2] ? path.resolve(process.argv[2]) : index, outbound);
     await ready();
     assert.equal(await issues.count(), 2);
     assert.equal(await page.innerText('.build'), require('../package.json').version);
@@ -172,8 +265,14 @@ async function smoke() {
     await page.locator('.verdict').first().selectOption('fix');
     await page.locator('.note').first().fill('恢复瓶身的原色，保留新的价格。');
     await page.locator('.verdict').last().selectOption('keep');
+    await checkFeedback(page, true);
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await page.selectOption('#preset', 'noisy');
+    assert.equal(await page.inputValue('#preset'), '');
+    assert.match(await page.innerText('#ruleInfo'), /4 Hz/);
     await page.click('#export');
     const session = await download('report');
+    assert.doesNotMatch(session, /用放大复核看清了错别字/);
     assert.equal(JSON.parse(session).spans[0].review.decision, 'fix');
     const print = await download('webReport');
     assert.match(print, /恢复瓶身的原色/);
@@ -189,11 +288,20 @@ async function smoke() {
     await page.click('#demo');
     await ready();
     assert.equal(await page.locator('.note').first().inputValue(), '');
-    await page.setInputFiles('#json', {
-      name: 'session.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(session),
-    });
+    const importReview = (json) =>
+      page.setInputFiles('#json', {
+        name: 'session.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(json),
+      });
+    // Same time and number of pixels, but a different patch location.
+    const moved = JSON.parse(session);
+    moved.spans[1].boxes[0].x += 0.1;
+    await importReview(JSON.stringify(moved));
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('未套用'));
+    assert.equal(await page.locator('.verdict').first().inputValue(), 'pending');
+    assert.equal(await page.locator('.note').first().inputValue(), '');
+    await importReview(session);
     await page.waitForFunction(() => document.querySelector('.verdict')?.value === 'fix');
     assert.equal(
       await page.locator('.note').first().inputValue(),
@@ -238,6 +346,7 @@ async function smoke() {
     }
     await closeDetail();
     await openPair(asset('baseline.webm'), asset('revision.webm'));
+    await checkFeedback(page, false);
     await page.setInputFiles('#json', asset('rules.json'));
     await page.waitForSelector('.region');
     await page.click('#scan');
@@ -302,7 +411,6 @@ async function smoke() {
     assert.ok(av.audio.spans.some((s) => s.kind === 'quieter' && s.start <= 1.2 && s.end >= 1.9));
     assert.equal(av.flagged, 0);
     assert.equal(av.status, 'review');
-    assert.deepEqual(outbound, []);
     assert.deepEqual(errors, []);
     if (process.argv[2]) {
       // The hosted page should still give a clean offline download after edits.
@@ -315,7 +423,7 @@ async function smoke() {
       ]);
       await fs.writeFile(artifact, pageBytes);
       await hosted.context().setOffline(true);
-      await hosted.goto(pathToFileURL(artifact).href);
+      await openApp(hosted, artifact, outbound);
       await hosted.waitForSelector('.note');
       await hosted.locator('.note').first().fill('Confidential test note');
       const offline = hosted.locator('#offline');
@@ -330,6 +438,7 @@ async function smoke() {
       assert.deepEqual(await fs.readFile(await copy.path()), bundle);
       await hosted.close();
     }
+    assert.deepEqual(outbound, []);
     console.log('Browser checks passed.');
   } finally {
     await browser.close();

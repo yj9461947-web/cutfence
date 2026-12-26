@@ -24,7 +24,7 @@
             /></svg
           >CutFence
         </div>
-        <span class="tag" data-t="title"></span><span class="build">0.3.0</span>
+        <span class="tag" data-t="title"></span><span class="build">0.3.1</span>
         <div class="spacer"></div>
         <span class="privacy" data-icon="lock" data-t="private"></span>
         <button id="lang" class="ghost">EN</button>
@@ -183,8 +183,47 @@
           rel="noopener noreferrer"
           data-t="feedback"
         ></a>
+        <button
+          class="small"
+          id="giveFeedback"
+          aria-haspopup="dialog"
+          data-icon="comment"
+          data-t="experience"
+        ></button>
       </nav>
     </main>
+    <dialog id="feedbackDialog" aria-labelledby="feedbackTitle">
+      <div class="row">
+        <h2 id="feedbackTitle" data-t="experience"></h2>
+        <div class="spacer"></div>
+        <button class="ghost icon close" data-label="close" data-icon="close"></button>
+      </div>
+      <label for="feedbackText" data-t="feedbackQuestion"></label>
+      <div class="feedbackDraft">
+        <div id="feedbackContext"></div>
+        <textarea
+          id="feedbackText"
+          rows="4"
+          maxlength="1500"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="feedbackPrivacy"
+          autofocus
+        ></textarea>
+      </div>
+      <p id="feedbackPrivacy" data-t="feedbackPrivacy"></p>
+      <div class="row feedbackActions">
+        <button class="accent" id="copyFeedback" data-t="copyFeedback" data-icon="copy"></button>
+        <a
+          href="https://github.com/yj9461947-web/cutfence/issues/new?template=experience.md"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-icon="external"
+          data-t="githubFeedback"
+        ></a>
+      </div>
+      <div id="feedbackStatus" role="status"></div>
+    </dialog>
     <dialog id="inspector" aria-labelledby="inspectTitle">
       <div class="row inspectHead">
         <h2 id="inspectTitle" data-t="inspect"></h2>
