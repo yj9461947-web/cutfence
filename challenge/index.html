@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 秒找错挑战 · CutFence</title>
+<meta name="description" content="只让改价格，你能找出香水广告里另外两处变化吗？用 CutFence 内置的模拟广告试一把。">
+<meta property="og:title" content="只让改价格，你能找出另外两处变化吗？">
+<meta property="og:description" content="8 秒香水广告，两处意外改动。打开就能试，无需上传视频。">
+<meta property="og:image" content="https://yj9461947-web.github.io/cutfence/docs/compare.png">
+<meta property="og:url" content="https://yj9461947-web.github.io/cutfence/challenge/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#101313">
+<link rel="icon" href="data:,">
+<style>
+:root {color-scheme:dark;--bg:#101313;--fg:#fffaf0;--mint:#8cf0c6;--dim:#b6beb9;--line:#343d3a;--red:#ff9682}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0}
+main{max-width:1136px;width:92%;margin:auto}
+a,button{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+button,input{cursor:pointer;font:inherit}
+button{background:none;border:none;padding:0}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #ffb16c;outline-offset:4px}
+[hidden]{display:none!important}
+nav,.line,.actions,.controls,.tools,footer,.brand,.pill,.tag{display:flex;align-items:center;gap:14px}
+nav,footer,.line{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);padding:14px 0}
+.brand{font-size:24px;font-weight:800;letter-spacing:-.9px;gap:10px}
+.brand:before{content:"";width:5px;height:20px;background:var(--mint);box-shadow:7px 0 var(--mint);transform:skewX(-22deg);margin:0 7px 0 5px}
+.tools{color:var(--dim);font-size:14px;gap:20px}
+.tools a{font-weight:650;color:var(--fg)}
+#language{border:1px solid var(--line);padding:4px 11px;border-radius:7px}
+header{padding:25px 0 20px}
+.tag{color:var(--mint);font:bold 12px/1.4 ui-monospace,monospace;letter-spacing:1.7px;gap:8px}
+.tag:before{content:"";width:14px;height:10px;border:2px solid currentColor;border-radius:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(33px,4.1vw,56px);font-weight:830;line-height:1.2;letter-spacing:-.04em;margin:8px 0 9px}
+h1 span:last-child{color:var(--mint)}header p{color:var(--dim);font-size:17px;text-wrap:pretty}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+figure{margin:0;position:relative;border-radius:14px;overflow:hidden;background:#392614}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9}
+figcaption{position:absolute;top:9px;left:10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:white;background:#26150dda;padding:4px 9px;border-radius:5px}
+figcaption b{color:var(--mint)}
+.controls{padding:16px 0 20px;gap:16px}
+.pill,.option,.reveal{border-radius:9px;min-height:43px;padding:9px 16px;justify-content:center;font-size:15px;font-weight:670}
+.pill{background:var(--mint);color:#0a251b;white-space:nowrap;gap:8px}
+.pill:hover{background:#aff9d9;text-decoration:none}
+.pill:disabled{background:#303735;color:#abb4b1}
+#play{min-width:117px}
+#play:before{content:"";border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}
+#play.running:before{width:3px;height:12px;border:solid currentColor;border-width:0 4px}
+#scrub{flex:1;min-width:0;height:29px;accent-color:var(--mint);margin:0}
+#time{font:14px ui-monospace,monospace;color:var(--dim);font-variant-numeric:tabular-nums}
+section{border-top:1px solid var(--line);padding:19px 0 23px}
+h2{font-size:21px;letter-spacing:-.02em;line-height:1.35}
+#tally{font:15px ui-monospace,monospace;color:var(--mint);white-space:nowrap}
+.answers,.replay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:10px;margin:14px 0 0}
+.option,.reveal,.quiet{border:1px solid #45524d;color:var(--fg);text-align:left;background:#181e1c}
+.option{display:flex;align-items:center;gap:10px;justify-content:flex-start}
+.option:before{content:"";box-sizing:border-box;flex:0 0 17px;height:17px;border:1px solid #73857e;border-radius:5px}
+.option[aria-pressed=true]:before{background:var(--mint);border:4px solid #1c372c;outline:1px solid var(--mint)}
+.option[aria-pressed=true],.reveal[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#182e25}
+.option:hover,.reveal:hover,.quiet:hover{border-color:var(--mint)}
+.replay{grid-template-columns:1fr 1fr}
+.reveal{white-space:normal;padding:12px 15px}
+.reveal small{display:block;font:12px/1.7 ui-monospace,monospace;color:var(--mint)}
+#summary{color:var(--mint)}
+#clear{color:var(--dim);font-size:14px;text-decoration:underline}
+.invite{border:1px solid var(--line);border-radius:13px;background:#191e1d;display:flex;align-items:center;gap:14px;padding:17px 20px}
+.invite>div:first-child{flex:1}
+.invite strong{display:block;font-size:18px;color:var(--fg)}
+.invite p{font-size:14px;color:var(--dim);margin-top:4px}
+.invite .pill{background:var(--fg);color:#10241b}
+footer{padding:18px 0 24px;font-size:13px;color:var(--dim);flex-wrap:wrap}
+footer button{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+#copyText{display:block;width:100%;padding:10px;margin-bottom:16px}
+@media(max-width:850px){
+ .answers{grid-template-columns:1fr 1fr}
+ #grade{grid-column:1 / -1}
+ .invite{align-items:stretch;flex-direction:column}
+ nav{padding:10px 0}
+ .brand{font-size:21px}
+ header{padding:18px 0}
+ figcaption{font-size:11px;top:6px;left:6px;padding:2px 6px}
+}
+@media(max-width:640px){
+ main{width:min(92%,460px)}
+ .tools{gap:12px;font-size:13px}
+ header{padding:14px 0}
+ .tag{font-size:11px}
+ h1{font-size:clamp(27px,7.7vw,37px);margin:5px 0 6px}
+ header p{font-size:14px}
+ .pair{grid-template-columns:1fr;gap:8px}
+ figure{border-radius:9px}
+ .controls{padding:10px 0 13px;gap:10px}
+ figcaption{top:4px;left:5px;font-size:10px;padding:1px 6px}
+ #play{min-width:97px;padding:8px;font-size:14px}
+ #time{font-size:12px}
+ .tag{letter-spacing:1px}
+ .answers,.replay{gap:8px;margin-top:10px}
+ .option,.reveal{font-size:14px;padding:9px 10px}
+ .option{gap:8px}
+ h2{font-size:18px}
+ section{padding:14px 0 18px}
+ .invite{padding:15px}
+ footer{gap:10px;padding:17px 0 24px}
+}
+</style>
+</head>
+<body>
+<main>
+  <nav>
+    <a href="../" class="brand">CutFence</a>
+    <div class="tools"><button id="language">EN</button><a href="https://github.com/yj9461947-web/cutfence">GitHub ↗︎</a></div>
+  </nav>
+  <header>
+    <div class="tag" data-key="tag">剪辑找错挑战 · 8 秒</div>
+    <h1><span data-key="title">只改了</span><span data-key="accent">价格？</span></h1>
+    <p data-key="lead">把 $48 改成 $38，另外两处变化藏在哪？</p>
+  </header>
+  <noscript>请启用 JavaScript 播放示例。Please enable JavaScript to play the example.</noscript>
+  <div class="pair">
+    <figure><canvas id="original" width="960" height="540"></canvas><figcaption><b>A</b><span data-key="a">原版</span></figcaption></figure>
+    <figure><canvas id="revision" width="960" height="540"></canvas><figcaption><b>B</b><span data-key="b">修改版</span></figcaption></figure>
+  </div>
+  <div class="controls">
+    <button class="pill" id="play">播放 8 秒</button>
+    <input id="scrub" aria-label="播放位置" type="range" min="0" max="8" value="0" step="0.01">
+    <output id="time" for="scrub">0.00 / 8s</output>
+  </div>
+  <section id="question">
+    <div class="line"><h2 data-key="question">还有哪两处变了？</h2><span id="tally" aria-live="polite">0 / 2</span></div>
+    <div class="answers">
+      <button class="option" data-key="cap" aria-pressed="false">瓶盖形状</button>
+      <button class="option" data-key="color" aria-pressed="false">香水颜色</button>
+      <button class="option" data-key="spelling" aria-pressed="false">品名拼写</button>
+      <button class="option" data-key="volume" aria-pressed="false">容量标注</button>
+      <button id="grade" class="pill" data-key="grade" disabled>核对答案</button>
+    </div>
+  </section>
+  <section id="result" hidden>
+    <div class="line"><h2 id="summary" tabindex="-1"></h2><button id="clear" data-key="clear">重新挑战</button></div>
+    <div class="replay">
+      <button class="reveal" aria-pressed="false"><small>02.00 – 03.50 s</small><span data-key="first">香水从琥珀色变成蓝色</span></button>
+      <button class="reveal" aria-pressed="false"><small>05.50 – 06.50 s</small><span data-key="second">品名 Soleil 变成了 Soliel</span></button>
+    </div>
+  </section>
+  <div class="invite">
+    <div>
+      <strong data-key="tryTitle">换你自己的片子试试</strong>
+      <p data-key="tryText">CutFence 在浏览器本地对比两个版本。框出允许改动的区域，再把复核意见导出为 SRT 字幕。</p>
+    </div>
+    <a href="../" class="pill" data-key="launch">打开 CutFence →</a>
+  </div>
+  <footer>
+    <span data-key="privacy">模拟广告 · 无需上传 · MIT 开源</span>
+    <button id="copy" data-key="copy">复制挑战链接</button>
+  </footer>
+  <input id="copyText" readonly hidden aria-label="CutFence">
+</main>
+<script src="../examples/scene.js"></script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const translatable = [...document.querySelectorAll('[data-key]')];
+const zh = Object.fromEntries(translatable.map(n => [n.dataset.key, n.textContent]));
+const english = {
+  tag:'SPOT THE EDIT  /  08 SEC', title:'Just a ', accent:'price change?',
+  lead:'The brief was to change $48 to $38. Play both cuts and catch two other edits.',
+  a:'Original', b:'Revision', question:'What else changed?', cap:'Cap shape', color:'Perfume color',
+  spelling:'Name spelling', volume:'Bottle size label', grade:'Check answers', clear:'Play again',
+  first:'The perfume turns from amber to blue', second:'The name changes from Soleil to Soliel',
+  tryTitle:'Check your own footage',
+  tryText:'CutFence compares two versions locally in your browser. Mark allowed edits, review the rest and export notes as SRT.',
+  launch:'Open CutFence →',privacy:'Fictional ad · No uploads · MIT license',copy:'Copy challenge link'
+};
+const params = new URLSearchParams(location.search);
+let en = params.has('lang') ? params.get('lang') === 'en' : !navigator.language.startsWith('zh');
+const options = [...document.querySelectorAll('.option')];
+const spots = [...document.querySelectorAll('.reveal')];
+const frames = ['original','revision'].map(id=>el(id).getContext('2d'));
+const picked = new Set();
+let t = 0, start = 0, playing = false, raf = 0, score = 0, copyTimer;
+const range = el('scrub');
+function caption() {
+  el('play').textContent = playing ? (en?'Pause':'暂停') :
+    t >= 8 ? (en?'Replay':'重播') : t > 0 ? (en?'Play':'继续播放') : (en?'Play 8s':'播放 8 秒');
+  el('play').classList.toggle('running', playing);
+  el('summary').textContent = en ? score+' / 2 correct · Tap to inspect' : '答对 '+score+' 处 · 点下方回看';
+}
+function translate() {
+  document.documentElement.lang = en ? 'en' : 'zh-CN';
+  document.title = en ? 'Spot the edit in 8 seconds · CutFence' : '8 秒找错挑战 · CutFence';
+  el('language').textContent = en?'中文':'EN';
+  range.setAttribute('aria-label', en?'Playback position in seconds':'播放位置（秒）');
+  for (const n of translatable) n.textContent = (en?english:zh)[n.dataset.key];
+  caption();
+}
+function render(time, mark=-1) {
+  t = Math.min(8, Math.max(0, Math.round(time * 100) / 100));
+  for (const [i, ctx] of frames.entries()) {
+    CutFenceScene.draw(ctx, t, i === 1);
+    if (mark >= 0) {
+      ctx.save();
+      ctx.strokeStyle = i === 0 ? '#166757' : '#bd2b1e';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(...(mark === 0 ? [565,168,240,286] : [49,164,322,133]));
+      ctx.restore();
+    }
+  }
+  spots.forEach((n, index) => n.setAttribute('aria-pressed', String(index === mark)));
+  range.value = String(t);
+  el('time').textContent = t.toFixed(2)+' / 8s';
+}
+function pause() {
+  playing = false;
+  cancelAnimationFrame(raf);
+  caption();
+}
+function tick(now) {
+  if (!playing) return;
+  render((now-start)/1000);
+  if (t >= 8) pause();
+  else raf = requestAnimationFrame(tick);
+}
+el('play').onclick = () => {
+  if (playing) return pause();
+  if (t >= 8) render(0);
+  showPair();
+  start = performance.now() - t * 1000;
+  playing = true;
+  caption();
+  raf = requestAnimationFrame(tick);
+};
+range.oninput = () => { const v = Number(range.value); pause(); render(v); caption(); };
+function update() {
+  options.forEach(btn=>{
+    const active = picked.has(btn.dataset.key);
+    btn.setAttribute('aria-pressed',String(active));
+    btn.disabled = !active && picked.size === 2;
+  });
+  el('tally').textContent = picked.size+' / 2';
+  el('grade').disabled = picked.size !== 2;
+}
+options.forEach(btn=>btn.onclick=()=>{
+  const key = btn.dataset.key;
+  if (picked.has(key)) picked.delete(key);
+  else if (picked.size < 2) picked.add(key);
+  update();
+});
+function showPair() {
+  const pair = document.querySelector('.pair');
+  if (pair.getBoundingClientRect().top < 0) pair.scrollIntoView({block:'start'});
+}
+function inspect(index) {
+  pause();
+  render(index === 0 ? 2.75 : 6, index);
+  showPair();
+  caption();
+}
+spots.forEach((btn,i)=>btn.onclick=()=>inspect(i));
+el('grade').onclick=()=>{
+  if (picked.size !== 2) return;
+  score = Number(picked.has('color')) + Number(picked.has('spelling'));
+  el('question').hidden = true;
+  el('result').hidden = false;
+  inspect(picked.has('color') && !picked.has('spelling') ? 1 : 0);
+  el('summary').focus({preventScroll:true});
+  el('result').scrollIntoView({block:'nearest'});
+};
+el('clear').onclick=()=>{
+  pause(); render(0); picked.clear(); update();
+  el('result').hidden = true;
+  el('question').hidden = false;
+  caption(); el('play').focus({preventScroll:true});
+  document.querySelector('.pair').scrollIntoView({block:'start'});
+};
+el('language').onclick=()=>{ en = !en; translate(); };
+el('copy').onclick=async()=>{
+  const url = new URL(location.href);
+  url.search = en ? '?lang=en' : '?lang=zh';
+  url.hash = '';
+  clearTimeout(copyTimer);
+  try {
+    await navigator.clipboard.writeText(url.href);
+    el('copyText').hidden = true;
+    el('copy').textContent = en ? 'Link copied' : '链接已复制';
+    copyTimer=setTimeout(()=>el('copy').textContent=(en?english:zh).copy,2400);
+  } catch {
+    el('copyText').value = url.href;
+    el('copyText').hidden = false;
+    el('copyText').select();
+  }
+};
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
+translate(); render(0); update();
+</script>
+</body>
+</html>
