@@ -43,6 +43,9 @@
       c.fill();
     }
     c.save();
+    // Keep the fixture's lettering independent of the interface language.
+    // Otherwise a different fallback font can change the measured typo area.
+    if ('lang' in c) c.lang = 'en';
     c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0);
     rect(0, 0, W, H, 0, grad(0, 40, 930, 520, ['#ffeccf', '#f4c59d', '#ae6245']));
     const sunlight = c.createRadialGradient(445 + 55 * sweep, 147, 12, 445, 180, 457);

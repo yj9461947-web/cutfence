@@ -132,6 +132,15 @@ async function checkRescan(page, ready) {
   assert(await page.isDisabled('#undo'));
   await checkNote();
 
+  // Changing the interface language must not redraw the sample with
+  // different glyphs and invalidate the review.
+  await page.click('#lang');
+  assert.equal(await page.getAttribute('html', 'lang'), 'en');
+  await page.click('#scan');
+  await ready();
+  await checkNote();
+  assert.deepEqual(prompts, []);
+  await page.click('#lang');
   await page.click('#scan');
   await ready();
   await checkNote();

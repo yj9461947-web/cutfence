@@ -5,6 +5,7 @@
 - Applying unchanged settings or importing equivalent rules keeps the report and undo history intact.
 - Rescans on the same video pair and rules carry decisions and notes forward only if all visual findings still match. If they differ, the app asks before discarding unsaved work.
 - A cancelled or failed rescan restores the last completed report, filter and playhead. A notice identifies the previous results.
+- Keep the sample lettering consistent when switching the interface between Chinese and English.
 - Add browser regression checks for review recovery and the bilingual challenge. Include the challenge in the package.
 - Existing v2 rules, JSON reports and CLI exit codes remain compatible.
 
