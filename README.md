@@ -14,6 +14,8 @@ CutFence runs on your machine. No API key, account, telemetry or model download.
 
 ## Try it in a minute
 
+Try the [eight-second challenge](https://yj9461947-web.github.io/cutfence/challenge/?lang=en) to spot both changes before viewing the results.
+
 1. [Open the live demo](https://yj9461947-web.github.io/cutfence/) in a desktop browser. To run offline, extract the repository and open **index.html** with its folders intact, or open a standalone HTML build.
 2. The demo scans on load. Click **Inspect** on the second finding. The revision reads *Soliel* in place of *Soleil*. Try 4× zoom and drag either image to pan both.
 3. Choose **Fix**, add “Correct the title to Soleil” and click **Done**. If the color change was intentional, mark the first finding **Keep**.
@@ -89,6 +91,8 @@ The [automation guide](docs/automation.md) includes a working GitHub Action, bat
 | Copy for Codex | Text only. File names and items marked Keep are omitted. Nothing is sent automatically. |
 | Full JSON | Source metadata, rules, sample data and notes. Reopen the same sources and load the JSON to rescan and restore matching notes. |
 | Rules JSON | Settings and permitted areas. No footage, review notes or source names. |
+
+Choose **Scan again** to recheck the same videos under the same rules. When all visual findings match, CutFence keeps your decisions, notes and filter. Cancelling a rescan or hitting an error brings back the last completed results with a notice. Applying unchanged settings leaves the report in place.
 
 Sessions are in memory. Export JSON before closing or replacing the pair. Check your file names, imagery and notes before sharing. See [security and privacy](SECURITY.md).
 

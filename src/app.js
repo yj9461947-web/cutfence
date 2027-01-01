@@ -992,18 +992,22 @@
     }
     frameId = requestAnimationFrame(step);
   }
-  function change(input, undo = false) {
+  function change(input, { undo = false, replaceReview = false } = {}) {
     const updated = core.rules(input);
     core.plan(...clips.map((c) => c.meta), updated);
+    // rules() normalizes field order and defaults, including within each region.
+    const unchanged = JSON.stringify(updated) === JSON.stringify(cfg);
+    if (unchanged && !replaceReview) return true;
     if (!confirmDiscard()) {
       regions();
       return false;
     }
     dirty = false;
-    if (!undo) {
+    if (undo) history.pop();
+    else if (!unchanged) {
       history.push(cfg);
       if (history.length > 60) history.shift();
-    } else history.pop();
+    }
     $('preset').value = '';
     pause();
     cfg = updated;
@@ -1017,7 +1021,7 @@
     return true;
   }
   $('undo').onclick = () => {
-    if (history.length) change(history.at(-1), true);
+    if (history.length) change(history.at(-1), { undo: true });
   };
   $('preset').onchange = () => {
     const preset = {
@@ -1084,11 +1088,12 @@
     }
     pause();
     setDrawing(false);
-    alertBar();
-    if (!confirmDiscard()) return;
-    dirty = false;
-    listLimit = 50;
-    const initial = t;
+    // A rescan uses the same clips and rules. Keep the last completed review
+    // until a replacement is ready, including its unsaved-changes guard.
+    const previous = report,
+      initial = t,
+      priorFilter = filter;
+    let notice = '';
     report = null;
     regions();
     cancelled = false;
@@ -1115,41 +1120,58 @@
           await yieldUI();
         }
       }
-      if (cancelled) alertBar(w('cancelled'));
-      else {
-        let audio;
-        if (cfg.audio) {
-          $('stats').textContent = tr('正在对比音量…', 'Comparing audio levels…');
-          audio = clips.some((c) => c.meta.duration > window.CutFenceAudio.limit)
-            ? { mode: 'unavailable', warnings: ['tooLong'], spans: [] }
-            : await window.CutFenceAudio.browser(
-                clips.map((c) => c.file),
-                grid,
-              );
-        }
-        if (cancelled) {
-          alertBar(w('cancelled'));
+      if (cancelled) return;
+      let audio;
+      if (cfg.audio) {
+        $('stats').textContent = tr('正在对比音量…', 'Comparing audio levels…');
+        audio = clips.some((c) => c.meta.duration > window.CutFenceAudio.limit)
+          ? { mode: 'unavailable', warnings: ['tooLong'], spans: [] }
+          : await window.CutFenceAudio.browser(
+              clips.map((c) => c.file),
+              grid,
+            );
+      }
+      if (cancelled) return;
+      const next = core.report(
+        ...clips.map((c) => c.meta),
+        cfg,
+        list,
+        demo ? 'canvas-demo' : 'browser',
+        { audio },
+      );
+      const source = restore || previous;
+      const unchanged = source && sameFindings(source, next);
+      if (unchanged) {
+        copyReviews(source, next);
+        if (restore) toast(tr('已重新检查并恢复复核意见。', 'Checked again and restored decisions.'));
+      } else {
+        if (previous && !confirmDiscard()) {
+          notice = tr('检查结果有变化。', 'Findings changed.');
           return;
         }
-        report = core.report(
-          ...clips.map((c) => c.meta),
-          cfg,
-          list,
-          demo ? 'canvas-demo' : 'browser',
-          {
-            audio,
-          },
-        );
-        if (restore) restoreNotes(restore);
-        alertBar();
+        if (restore || previous?.spans.some((s) => s.review)) {
+          toast(tr('检测结果已变化，未套用旧备注。', 'Results changed. Notes were not restored.'));
+        }
+        dirty = false;
       }
+      report = next;
+      if (unchanged && previous) filter = priorFilter;
+      else listLimit = 50;
     } catch (err) {
-      alertBar(err.message);
+      notice = err.message;
     } finally {
+      if (cancelled) notice = w('cancelled');
+      if (!report && previous) {
+        report = previous;
+        filter = priorFilter;
+        notice += tr(' 当前显示上次完成的结果。', ' Showing the last completed scan.');
+      }
       busy = false;
+      alertBar(notice);
       regions();
       results();
-      show(report?.spans[0]?.peak ?? report?.audio.spans[0]?.peak ?? initial);
+      const peak = report?.spans[0]?.peak ?? report?.audio.spans[0]?.peak;
+      show(report === previous ? initial : (peak ?? initial));
     }
   }
   function setDrawing(value) {
@@ -1340,7 +1362,7 @@
         }
         if (!Array.isArray(parsed.spans) || parsed.grid?.mode !== 'sampled')
           throw new Error(tr('只支持浏览器抽样报告。', 'Use a sampled browser report.'));
-        if (change(parsed.rules)) await scan(parsed);
+        if (change(parsed.rules, { replaceReview: true })) await scan(parsed);
       } else if (change(parsed)) toast(w('loaded'));
     } catch (err) {
       toast(w('invalid') + ' · ' + err.message.slice(0, 120));
@@ -1356,13 +1378,13 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
-  function restoreNotes(saved) {
+  function sameFindings(saved, next) {
     // Equal changed-pixel counts can describe edits in entirely different places.
     const sameBox = (a, b) => a && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-    const same =
-      saved.spans.length === report.spans.length &&
+    return (
+      saved.spans.length === next.spans.length &&
       saved.spans.every((s, i) => {
-        const now = report.spans[i];
+        const now = next.spans[i];
         return (
           s &&
           s.start === now.start &&
@@ -1377,17 +1399,15 @@
             (box, j) => sameBox(box, now.boxes[j]) && box.pixels === now.boxes[j].pixels,
           )
         );
-      });
-    if (!same) {
-      toast(tr('检测结果已变化，未套用旧备注。', 'Results changed. Notes were not restored.'));
-      return;
-    }
+      })
+    );
+  }
+  function copyReviews(saved, next) {
     saved.spans.forEach((s, i) => {
       const v = s.review;
       if (v && ['pending', 'keep', 'fix'].includes(v.decision) && typeof v.note === 'string')
-        report.spans[i].review = { decision: v.decision, note: v.note.slice(0, 500) };
+        next.spans[i].review = { decision: v.decision, note: v.note.slice(0, 500) };
     });
-    toast(tr('已重新检查并恢复复核意见。', 'Checked again and restored decisions.'));
   }
   function brief(names) {
     return render.markdown(report, lang, names);

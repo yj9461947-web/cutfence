@@ -34,6 +34,12 @@ node bin/cutfence.cjs local/fixtures/original.mkv local/fixtures/delayed.mkv --o
 
 The [portrait test](../tests/portrait.test.cjs) also creates a 360 × 640 H.264/AAC MP4 with spaces and Chinese characters in the path. A subtitle-sized bar appears from frame 15 through 45 inclusive. Of 60 frames, 31 flag before masking. With a bottom 20% region and a 300-pixel minimum edit, the outside count falls to zero and the required change is observed. A rotation check verifies the displayed dimensions after a 90° rotation.
 
+## Review recovery checks in 0.3.2
+
+Run `npm run test:browser` on the source and standalone builds. The tests mark the bottle for repair, keep the spelling change and filter the list down to one finding. Applying unchanged settings and rescanning must preserve the note without a discard prompt. The tests then cancel a rescan and simulate a frame read error. Both cases should restore the previous report and identify it as the last completed scan.
+
+The mismatch test temporarily draws identical frames for both sides. Declining to discard unsaved decisions must preserve the original review. Restoring a JSON report with moved patches must still leave those findings unreviewed. The challenge test checks both languages, scoring, replay times and reset at a narrow viewport.
+
 ## Review and delivery checks in 0.3.0
 
 Run `npm run verify` and `npm run demo`. On Linux, all 54 Node tests passed with zero skips on Node 20.20.2, 22.24.0 and 24.24.0 using FFmpeg 7.1.6. The TypeScript example and browser scenarios passed on the source and standalone pages in headless Chromium 149.

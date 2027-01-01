@@ -10,6 +10,7 @@ const os = require('node:os');
 const root = path.join(__dirname, '..');
 const asset = (name) => path.join(root, 'examples', name);
 const index = path.join(root, 'index.html');
+const challenge = path.join(root, 'challenge', 'index.html');
 
 // Keep file:// as the default. Managed browsers can instead load the same
 // bytes via Playwright's in-memory routes, without starting a web server.
@@ -17,8 +18,9 @@ async function openApp(page, entry, outbound) {
   const local = new Map();
   let url = pathToFileURL(entry).href;
   if (process.env.CUTFENCE_TEST_HTTP === '1') {
-    url = 'http://localhost/index.html';
+    url = entry === challenge ? 'http://localhost/challenge/index.html' : 'http://localhost/index.html';
     local.set(url, entry);
+    if (entry === challenge) local.set(new URL('../examples/scene.js', url).href, asset('scene.js'));
     if (entry === index) {
       for (const file of [
         'src/app.css',
@@ -106,6 +108,104 @@ async function checkFeedback(page, demo) {
     delete navigator.clipboard;
     delete window.writes;
   });
+}
+
+// Review changes are kept until a new scan can safely replace them.
+async function checkRescan(page, ready) {
+  const prompts = [];
+  const decline = async (dialog) => {
+    prompts.push(dialog.type());
+    await dialog.dismiss();
+  };
+  page.on('dialog', decline);
+  const checkNote = async () => {
+    assert.equal(await page.locator('.note').count(), 1);
+    assert.equal(await page.inputValue('.note'), '恢复瓶身的原色，保留新的价格。');
+    assert.equal(await page.inputValue('.verdict'), 'fix');
+    assert.equal(await page.getAttribute('[data-filter="fix"]', 'aria-pressed'), 'true');
+    assert(await page.isEnabled('#copy'));
+  };
+  await page.click('[data-filter="fix"]');
+  await page.click('#settings');
+  await page.click('#config [type=submit]');
+  assert(!(await page.isVisible('#options')));
+  assert(await page.isDisabled('#undo'));
+  await checkNote();
+
+  await page.click('#scan');
+  await ready();
+  await checkNote();
+  const position = await page.inputValue('#seek');
+  // Cancel in the same task, before the final UI yield can finish.
+  await page.evaluate(() => {
+    document.getElementById('scan').click();
+    document.getElementById('scan').click();
+  });
+  await ready();
+  assert.match(await page.innerText('#alert'), /取消.*上次/);
+  assert.equal(await page.inputValue('#seek'), position);
+  await checkNote();
+
+  await page.evaluate(() => {
+    const original = window.CutFenceScene.draw;
+    window.CutFenceScene.draw = () => {
+      window.CutFenceScene.draw = original;
+      throw new Error('Frame unavailable');
+    };
+  });
+  await page.click('#scan');
+  await ready();
+  assert.match(await page.innerText('#alert'), /Frame unavailable.*上次/);
+  await checkNote();
+  assert.deepEqual(prompts, []);
+
+  // A different scan must not silently replace unfinished work.
+  await page.evaluate(() => {
+    window.drawBeforeTest = window.CutFenceScene.draw;
+    window.CutFenceScene.draw = (ctx, t) => window.drawBeforeTest(ctx, t, false);
+  });
+  await page.click('#scan');
+  await ready();
+  await page.evaluate(() => {
+    window.CutFenceScene.draw = window.drawBeforeTest;
+    delete window.drawBeforeTest;
+  });
+  page.off('dialog', decline);
+  assert.deepEqual(prompts, ['confirm']);
+  assert.match(await page.innerText('#alert'), /结果有变化.*上次/);
+  await checkNote();
+  await page.click('[data-filter="all"]');
+  assert.equal(await page.locator('.verdict').last().inputValue(), 'keep');
+  await page.click('#scan');
+  await ready();
+}
+
+async function checkChallenge(browser, outbound) {
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 320, height: 740 } });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await openApp(page, challenge, outbound);
+  assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  assert.equal(await page.innerText('#language'), 'EN');
+  await page.click('#play');
+  await page.waitForFunction(() => Number(document.getElementById('scrub').value) > 0);
+  await page.click('button[data-key=color]');
+  assert(await page.isDisabled('#grade'));
+  await page.click('button[data-key=spelling]');
+  await page.click('#grade');
+  assert.match(await page.innerText('#summary'), /答对 2/);
+  assert.equal(await page.inputValue('#scrub'), '2.75');
+  await page.locator('.reveal').last().click();
+  assert.equal(await page.inputValue('#scrub'), '6');
+  await page.click('#language');
+  assert.match(await page.innerText('#summary'), /2 .*correct/);
+  await page.click('#clear');
+  assert.equal(await page.inputValue('#scrub'), '0');
+  assert(await page.isDisabled('#grade'));
+  assert.equal(await page.getAttribute('a[data-key=launch]', 'href'), '../');
+  assert.deepEqual(errors, []);
+  await page.close();
 }
 
 async function smoke() {
@@ -266,6 +366,7 @@ async function smoke() {
     await page.locator('.note').first().fill('恢复瓶身的原色，保留新的价格。');
     await page.locator('.verdict').last().selectOption('keep');
     await checkFeedback(page, true);
+    await checkRescan(page, ready);
     page.once('dialog', (dialog) => dialog.dismiss());
     await page.selectOption('#preset', 'noisy');
     assert.equal(await page.inputValue('#preset'), '');
@@ -437,6 +538,8 @@ async function smoke() {
       );
       assert.deepEqual(await fs.readFile(await copy.path()), bundle);
       await hosted.close();
+    } else {
+      await checkChallenge(browser, outbound);
     }
     assert.deepEqual(outbound, []);
     console.log('Browser checks passed.');
