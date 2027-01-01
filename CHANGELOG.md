@@ -6,6 +6,7 @@
 - Rescans on the same video pair and rules carry decisions and notes forward only if all visual findings still match. If they differ, the app asks before discarding unsaved work.
 - A cancelled or failed rescan restores the last completed report, filter and playhead. A notice identifies the previous results.
 - Keep the sample lettering consistent when switching the interface between Chinese and English.
+- Version the demo and challenge resources so a new page can load its matching scripts and styles even if a browser cached an earlier release.
 - Add browser regression checks for review recovery and the bilingual challenge. Include the challenge in the package.
 - Existing v2 rules, JSON reports and CLI exit codes remain compatible.
 

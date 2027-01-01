@@ -62,7 +62,7 @@ Useful areas for contributions include browser-specific seeking with variable fr
 
 ## Release checklist
 
-1. Update the version in the package metadata, lockfile and UI where applicable. Document changes and migration steps in [the changelog](CHANGELOG.md).
+1. Update the package metadata, lockfile, visible build number and asset query strings in both HTML entry points. The browser tests check that the script and stylesheet versions match the package. Document changes and migration steps in [the changelog](CHANGELOG.md).
 2. Run `npm run verify`, `npm run demo` and `npm pack --dry-run`. Check the two demo intervals and open an illustrated export offline. Refresh the examples if the demo or report changed.
 3. Run the **Test CutFence** workflow manually on the intended commit. Inspect the build, source archive and checksums produced by the package job. It does not publish a release.
 4. Extract the source archive into a fresh directory and repeat the checks. Compare the rebuilt page with the candidate HTML. Confirm the license and synthetic fixtures are present.

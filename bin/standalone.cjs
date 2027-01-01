@@ -8,11 +8,11 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html')
   .replace('<head>', () => '<head>\n<!--\n' + read('LICENSE') + '-->')
   .replace(
-    /<link\s+rel="stylesheet"\s+href="src\/app\.css"\s*\/?>/,
+    /<link\s+rel="stylesheet"\s+href="src\/app\.css\?v=[\w.+-]+"\s*\/?>/,
     () => '<style>\n' + read('src/app.css') + '\n</style>',
   )
   .replace(
-    /<script src="([a-zA-Z/]+\.js)"><\/script>/g,
+    /<script src="([a-zA-Z/]+\.js)\?v=[\w.+-]+"><\/script>/g,
     (_, file) => '<script>\n' + read(file) + '\n</script>',
   );
 if (

@@ -11,6 +11,7 @@ const root = path.join(__dirname, '..');
 const asset = (name) => path.join(root, 'examples', name);
 const index = path.join(root, 'index.html');
 const challenge = path.join(root, 'challenge', 'index.html');
+const assetVersion = '?v=' + require('../package.json').version;
 
 // Keep file:// as the default. Managed browsers can instead load the same
 // bytes via Playwright's in-memory routes, without starting a web server.
@@ -20,7 +21,8 @@ async function openApp(page, entry, outbound) {
   if (process.env.CUTFENCE_TEST_HTTP === '1') {
     url = entry === challenge ? 'http://localhost/challenge/index.html' : 'http://localhost/index.html';
     local.set(url, entry);
-    if (entry === challenge) local.set(new URL('../examples/scene.js', url).href, asset('scene.js'));
+    if (entry === challenge)
+      local.set(new URL('../examples/scene.js' + assetVersion, url).href, asset('scene.js'));
     if (entry === index) {
       for (const file of [
         'src/app.css',
@@ -32,7 +34,7 @@ async function openApp(page, entry, outbound) {
         'src/inspector.js',
         'src/app.js',
       ]) {
-        local.set(new URL(file, url).href, path.join(root, file));
+        local.set(new URL(file + assetVersion, url).href, path.join(root, file));
       }
     }
   }
@@ -48,6 +50,11 @@ async function openApp(page, entry, outbound) {
   });
   await page.goto(url);
   assert.equal(local.size, 0, 'Expected all static assets to load');
+  const versions = await page.locator('script[src], link[rel=stylesheet]').evaluateAll((nodes) =>
+    nodes.map((el) => new URL(el.src || el.href).search),
+  );
+  assert.equal(versions.length, entry === challenge ? 1 : entry === index ? 8 : 0);
+  for (const query of versions) assert.equal(query, assetVersion, 'Stale static asset version');
 }
 
 async function checkFeedback(page, demo) {
